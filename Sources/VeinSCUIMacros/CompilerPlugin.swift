@@ -17,6 +17,7 @@ import SwiftSyntaxMacros
 struct VeinMacrosPlugin: CompilerPlugin {
     let providingMacros: [any Macro.Type] = [
         ModelMacro.self,
-        RelationshipMarkerMacro.self
+        RelationshipMarkerMacro.self,
+        UntrackedMacro.self,
     ]
 }
