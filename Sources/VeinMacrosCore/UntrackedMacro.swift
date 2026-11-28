@@ -12,6 +12,17 @@ public struct UntrackedMacro {
     ) throws -> [AccessorDeclSyntax] {
         let accessor: AccessorDeclSyntax
         let notify = "notifyOfChanges()"
+        let notifyUI: Bool
+
+        if let args = node.arguments?.as(LabeledExprListSyntax.self) {
+            let config = args.first {
+                $0.label?.text == "notifyUI"
+            }?.expression.as(BooleanLiteralExprSyntax.self)
+            notifyUI = config?.literal.text ?? "true" == "true"
+        } else {
+            notifyUI = true
+        }
+
         if notifyBeforeChange {
             accessor = """
                 willSet {
@@ -41,7 +52,9 @@ public struct UntrackedMacro {
 
             context.diagnose(diagnostic)
 
-            return [accessor]
+            if notifyUI { 
+                return [accessor]
+            } else { return [] }
         }
 
         if !decl.bindings.contains(where: { binding in
@@ -59,6 +72,18 @@ public struct UntrackedMacro {
             context.diagnose(diagnostic)
         }
 
-        return [accessor]
+        if decl.attributes.count > 1 {
+            let message = ErrorDiag(
+                message: "'@Untracked' cannot be combined with other macros or property wrappers on the same property.",
+                severity: .error
+            )
+            let diagnostic = Diagnostic(node: node, message: message)
+
+            context.diagnose(diagnostic)
+        }
+
+        if notifyUI { 
+            return [accessor]
+        } else { return [] }
     }
 }
