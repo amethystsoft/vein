@@ -37,17 +37,17 @@
     }
 
     fileprivate enum V1: VersionedSchema {
-    static let version = ModelVersion(1, 0, 0)
-    static let models: [any Vein.PersistentModel.Type] = [Test.self]
+        static let version = ModelVersion(1, 0, 0)
+        static let models: [any Vein.PersistentModel.Type] = [Test.self]
 
-    @Model
-    final class Test {
-        @Untracked
-        var flag: Bool = true
+        @Model
+        final class Test {
+            @Untracked
+            var flag: Bool = true
 
-    init() {}
+            init() {}
+        }
     }
-}
 
     fileprivate typealias Test = V1.Test
 #endif
