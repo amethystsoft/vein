@@ -180,7 +180,7 @@ struct UntrackedMacrosTests {
     }
 
     @Test
-    func `cannot be combined with other things`() async throws {
+    func `diagnostics work as expected`() async throws {
         assertMacroExpansion(
             """
             @Model
@@ -188,6 +188,15 @@ struct UntrackedMacrosTests {
                 @Field
                 @Untracked
                 var untrackedCounter = 1
+
+                @MainActor
+                @_spi(Test)
+                @available(macOS 13.0, *)
+                @Untracked
+                public var mainActorUntracked = 1
+
+                @Untracked(notifyUI: (false))
+                private nonisolated var weirdNotifyUI = 1
                 var test: String
             }
             """,
@@ -195,6 +204,16 @@ struct UntrackedMacrosTests {
                 final class Test {
                     @Field
                     var untrackedCounter = 1 {
+                        \#(accessor)
+                    }
+
+                    @MainActor
+                    @_spi(Test)
+                    @available(macOS 13.0, *)
+                    public var mainActorUntracked = 1 {
+                        \#(accessor)
+                    }
+                    private nonisolated var weirdNotifyUI = 1 {
                         \#(accessor)
                     }
                     @Vein.Field
@@ -304,6 +323,12 @@ struct UntrackedMacrosTests {
                     message: "'@Untracked' cannot be combined with other macros or property wrappers on the same property.",
                     line: 4,
                     column: 5
+                ),
+                DiagnosticSpec(
+                    message: "'@Untracked' only supports 'true' or 'false' als parameters for 'notifyUI'. Defaulting to 'true'.",
+                    line: 13,
+                    column: 5,
+                    severity: .warning
                 ),
                 DiagnosticSpec(
                     message: "Models need to be enclosed in a VersionedSchema enum. Otherwise they will not function correctly.",

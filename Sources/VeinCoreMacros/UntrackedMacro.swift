@@ -21,7 +21,7 @@ struct UntrackedMacro: AccessorMacro {
         providingAccessorsOf declaration: some DeclSyntaxProtocol,
         in context: some MacroExpansionContext
     ) throws -> [AccessorDeclSyntax] {
-        try VeinMacrosCore.UntrackedMacro.expansion(
+        try VeinMacrosCore.UntrackedMacro(frameworkName: "VeinCore").expansion(
             of: node,
             providingAccessorsOf: declaration,
             in: context,

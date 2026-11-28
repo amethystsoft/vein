@@ -16,7 +16,26 @@ import SwiftSyntaxMacroExpansion
 import SwiftDiagnostics
 
 public struct UntrackedMacro {
-    public static func expansion(
+    public init(frameworkName: String) {
+        self.frameworkName = frameworkName
+    }
+
+    let frameworkName: String
+    var allowedModifiers: [String] {[
+        "private",
+        "public",
+        "internal",
+        "weak",
+        "unowned",
+        "MainActor",
+        "available",
+        "nonisolated",
+        "_spi",
+        "Untracked",
+        "\(frameworkName).Untracked"
+    ]}
+
+    public func expansion(
         of node: AttributeSyntax,
         providingAccessorsOf declaration: some DeclSyntaxProtocol,
         in context: some MacroExpansionContext,
@@ -27,10 +46,25 @@ public struct UntrackedMacro {
         let notifyUI: Bool
 
         if let args = node.arguments?.as(LabeledExprListSyntax.self) {
-            let config = args.first {
-                $0.label?.text == "notifyUI"
-            }?.expression.as(BooleanLiteralExprSyntax.self)
-            notifyUI = config?.literal.text ?? "true" == "true"
+            if
+                let config = args.first (where: {
+                    $0.label?.text == "notifyUI"
+                })?.expression.as(BooleanLiteralExprSyntax.self)
+            {
+                notifyUI = config.literal.text == "true"
+            } else {
+                notifyUI = true
+
+                let message = ErrorDiag(
+                    message: "'@Untracked' only supports 'true' or 'false' als parameters for 'notifyUI'. Defaulting to 'true'.",
+                    severity: .warning
+                )
+                let diagnostic = Diagnostic(
+                    node: node,
+                    message: message
+                )
+                context.diagnose(diagnostic)
+            }
         } else {
             notifyUI = true
         }
@@ -84,7 +118,15 @@ public struct UntrackedMacro {
             context.diagnose(diagnostic)
         }
 
-        if decl.attributes.count > 1 {
+        if
+            decl.attributes.count > 1,
+            decl.attributes.contains(where: { element in
+                guard let attr = element.as(AttributeSyntax.self) else {
+                    return false
+                }
+                return !allowedModifiers.contains(attr.attributeName.trimmedDescription)
+            })
+        {
             let message = ErrorDiag(
                 message: "'@Untracked' cannot be combined with other macros or property wrappers on the same property.",
                 severity: .error
