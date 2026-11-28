@@ -1,3 +1,15 @@
+// ===----------------------------------------------------------------------===
+//
+// This source file is part of the Amethyst Vein open source project
+//
+// Copyright (c) 2026 Mia Koring.
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+//
+// ===----------------------------------------------------------------------===
+
 #if TEST_SCUI
     import Foundation
     import Testing
@@ -7,24 +19,24 @@
 
     @Suite
     @MainActor
-struct SCUIUntrackedTests {
-    @Test
-    func `changing untracked value updates ui`() async throws {
-        let test = Test()
+    struct SCUIUntrackedTests {
+        @Test
+        func `changing untracked value updates ui`() async throws {
+            let test = Test()
 
-        await confirmation { confirmation in
-            let cancellable = test.didChange.observe {
-                confirmation()
+            await confirmation { confirmation in
+                let cancellable = test.didChange.observe {
+                    confirmation()
+                }
+
+                test.flag.toggle()
+
+                _ = cancellable
             }
-
-            test.flag.toggle()
-
-            _ = cancellable
         }
     }
-}
 
-fileprivate enum V1: VersionedSchema {
+    fileprivate enum V1: VersionedSchema {
     static let version = ModelVersion(1, 0, 0)
     static let models: [any Vein.PersistentModel.Type] = [Test.self]
 
@@ -39,4 +51,3 @@ fileprivate enum V1: VersionedSchema {
 
     fileprivate typealias Test = V1.Test
 #endif
-

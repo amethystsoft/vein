@@ -1,3 +1,15 @@
+// ===----------------------------------------------------------------------===
+//
+// This source file is part of the Amethyst Vein open source project
+//
+// Copyright (c) 2026 Mia Koring.
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+//
+// ===----------------------------------------------------------------------===
+
 import SwiftSyntax
 import SwiftSyntaxMacros
 import SwiftSyntaxMacroExpansion
@@ -37,10 +49,10 @@ public struct UntrackedMacro {
                 """
         }
 
-        guard 
+        guard
             let decl = declaration.as(VariableDeclSyntax.self),
             decl.isPlainInstanceField
-            else {
+        else {
             let message = ErrorDiag(
                 message: "'@Untracked' can only be applied to stored vars without accessor blocks.",
                 severity: .error
@@ -52,7 +64,7 @@ public struct UntrackedMacro {
 
             context.diagnose(diagnostic)
 
-            if notifyUI { 
+            if notifyUI {
                 return [accessor]
             } else { return [] }
         }
@@ -65,8 +77,8 @@ public struct UntrackedMacro {
                 severity: .error
             )
             let diagnostic = Diagnostic(
-                node: node, 
-                message: message 
+                node: node,
+                message: message
             )
 
             context.diagnose(diagnostic)
@@ -82,7 +94,7 @@ public struct UntrackedMacro {
             context.diagnose(diagnostic)
         }
 
-        if notifyUI { 
+        if notifyUI {
             return [accessor]
         } else { return [] }
     }

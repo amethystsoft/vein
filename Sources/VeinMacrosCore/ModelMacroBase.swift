@@ -338,8 +338,8 @@ extension FieldType {
         frameworkName: String,
         checkNoFieldAttribute: Bool = true
     ) -> Bool {
-        guard 
-            !variable.hasAttributeOrMacro(named: "Untracked"), 
+        guard
+            !variable.hasAttributeOrMacro(named: "Untracked"),
             !variable.hasAttributeOrMacro(named: "\(frameworkName).Untracked")
         else { return false }
 
