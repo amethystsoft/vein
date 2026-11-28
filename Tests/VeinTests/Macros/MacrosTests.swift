@@ -30,7 +30,7 @@ fileprivate let testMacros: [String: MacroSpec] = [
 @Suite
 struct MacrosTests {
     #if TEST_SCUI
-        let sharedSuffix: String = #"""
+        static let _sharedSuffix: String = #"""
             let didChange: SwiftCrossUI.Publisher = SwiftCrossUI.Publisher()
                 var notifyOfChanges: () -> Void {
                     { [weak self] in
@@ -60,7 +60,7 @@ struct MacrosTests {
             }
             """#
     #elseif TEST_SWIFTUI
-        let sharedSuffix: String = #"""
+        static let _sharedSuffix: String = #"""
             let objectWillChange = Combine.PassthroughSubject<Void, Never>()
 
                 var notifyOfChanges: () -> Void {
@@ -84,7 +84,7 @@ struct MacrosTests {
             }
             """#
     #else
-        let sharedSuffix: String = #"""
+        static let _sharedSuffix: String = #"""
             var notifyOfChanges: () -> Void {
                     return {
                     }
@@ -99,6 +99,10 @@ struct MacrosTests {
             }
             """#
     #endif
+
+    var sharedSuffix: String {
+        Self._sharedSuffix
+    }
 
     @Test
     func commentsAreNotTreatedAsPartOfType() async throws {
