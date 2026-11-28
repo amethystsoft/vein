@@ -10,6 +10,10 @@
 //
 // ===----------------------------------------------------------------------===
 
+/// Excludes a variable from context tracking. It will not be persisted.
+/// You can choose to trigger UI updates on set or not.
+/// This macro can not be combined with accessors, other macros/property wrappers
+/// and requires a defaut value.
 @attached(accessor, names: named(willSet), named(didSet))
 public macro Untracked(notifyUI: Bool = true) = #externalMacro(
     module: "VeinSwiftUIMacros",
