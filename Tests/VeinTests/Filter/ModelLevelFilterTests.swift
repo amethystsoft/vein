@@ -495,10 +495,10 @@
     }
 
     fileprivate enum Migration: SchemaMigrationPlan {
-        static var schemas: [any Vein.VersionedSchema.Type] {
-            [V0_0_1.self]
-        }
-
-        static var stages: [MigrationStage] {[]}
+    static var schemas: [any Vein.VersionedSchema.Type] {
+        [V0_0_1.self]
     }
+
+    static var stages: [MigrationStage] {[]}
+}
 #endif

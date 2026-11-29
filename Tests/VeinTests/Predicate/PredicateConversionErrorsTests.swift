@@ -42,7 +42,7 @@ struct PredicateConversionErrorTests {
     }
 
     @Test
-    func `mssing field information throws`() async throws {
+    func `missing field information throws`() async throws {
         do {
             _ = try ModelPredicate(#Predicate<Test> { $0.noFieldInformationAboutThisProperty })
             Issue.record("Unexpectedly didn't throw")
@@ -72,17 +72,15 @@ struct PredicateConversionErrorTests {
 fileprivate enum V1: VersionedSchema {
     static let version: Vein.ModelVersion = .init(1, 0, 0)
 
+
     static let models: [any Vein.PersistentModel.Type] = [Test.self]
 
     @Model
-    final class Test: Equatable {
+    final class Test {
         var foo: String?
         var bar: Int = 1
         @Relationship
         var test: Test?
-        static func == (lhs: borrowing V1.Test, rhs: borrowing V1.Test) -> Bool {
-            lhs.id == rhs.id
-        }
     }
 }
 
@@ -90,4 +88,10 @@ fileprivate typealias Test = V1.Test
 
 extension Test {
     var noFieldInformationAboutThisProperty: Bool { true }
+}
+
+extension Test: Equatable {
+    static fileprivate func == (lhs: borrowing V1.Test, rhs: borrowing V1.Test) -> Bool {
+        lhs.id == rhs.id
+    }
 }

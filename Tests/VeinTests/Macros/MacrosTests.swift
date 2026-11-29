@@ -216,6 +216,15 @@ struct MacrosTests {
                         Vein.FieldInformation(String.sqliteTypeName, "test", true)
                     ]
 
+                    typealias LazyFields = _LazyFields
+
+                    enum _LazyFields: String {
+                        case _clientID
+                        case _isDeleted
+                        case _isSynced
+                        case _updatedAt
+                    }
+
                     \#(sharedSuffix)
                 """#,
             diagnostics: [
@@ -342,6 +351,15 @@ struct MacrosTests {
                         Vein.FieldInformation(Foundation.Date?.sqliteTypeName, "_updatedAt", false),
                         Vein.FieldInformation(String.sqliteTypeName, "test", true)
                     ]
+
+                    typealias LazyFields = _LazyFields
+
+                    enum _LazyFields: String {
+                        case _clientID
+                        case _isDeleted
+                        case _isSynced
+                        case _updatedAt
+                    }
 
                     \#(sharedSuffix)
                 """#,
@@ -478,6 +496,15 @@ struct MacrosTests {
                         Vein.FieldInformation(Foundation.Date?.sqliteTypeName, "_updatedAt", false),
                         Vein.FieldInformation(ULID?.sqliteTypeName, "doNotUseInInit", true, Test.self, .one)
                     ]
+
+                    typealias LazyFields = _LazyFields
+
+                    enum _LazyFields: String {
+                        case _clientID
+                        case _isDeleted
+                        case _isSynced
+                        case _updatedAt
+                    }
 
                     \#(sharedSuffix)
                 """#,
@@ -619,6 +646,15 @@ struct MacrosTests {
                         Vein.FieldInformation(Foundation.Date?.sqliteTypeName, "_updatedAt", false),
                         Vein.FieldInformation(ULID?.sqliteTypeName, "doNotUseInInit", true, Test.self, .one)
                     ]
+
+                    typealias LazyFields = _LazyFields
+
+                    enum _LazyFields: String {
+                        case _clientID
+                        case _isDeleted
+                        case _isSynced
+                        case _updatedAt
+                    }
 
                     \#(sharedSuffix)
                 """#,
@@ -773,6 +809,15 @@ struct MacrosTests {
                         Vein.FieldInformation(ULID?.sqliteTypeName, "doNotUseInInit", true, Test.self, .one)
                     ]
 
+                    typealias LazyFields = _LazyFields
+
+                    enum _LazyFields: String {
+                        case _clientID
+                        case _isDeleted
+                        case _isSynced
+                        case _updatedAt
+                    }
+
                     \#(sharedSuffix)
                 """#,
             diagnostics: [
@@ -915,6 +960,15 @@ struct MacrosTests {
                         Vein.FieldInformation(Foundation.Date?.sqliteTypeName, "_updatedAt", false),
                         Vein.FieldInformation([ULID].sqliteTypeName, "others", true, Other.self, .many)
                     ]
+
+                    typealias LazyFields = _LazyFields
+
+                    enum _LazyFields: String {
+                        case _clientID
+                        case _isDeleted
+                        case _isSynced
+                        case _updatedAt
+                    }
 
                     \#(sharedSuffix)
                 """#,

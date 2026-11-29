@@ -27,6 +27,8 @@ public struct PaginatedFetchDescriptor<T: PersistentModel>: Sendable {
     public var fetchLimit: Int
     /// The offset of the first matching model to fetch.
     public var fetchOffset: Int
+    /// The ``@LazyField``s to fetch eagerly.
+    public var prefetchFields: [T.LazyFields]
 
     /// Creates a paginated fetch descriptor with the specified ``ModelPredicate`` that,
     /// optionally, arranges the fetched models in a particular order.
@@ -34,12 +36,14 @@ public struct PaginatedFetchDescriptor<T: PersistentModel>: Sendable {
         predicate: ModelPredicate<T>,
         sortBy sortRules: [SortRule<T>] = [],
         limit: Int,
-        offset: Int
+        offset: Int,
+        prefetchFields: [T.LazyFields] = []
     ) {
         self.modelPredicate = predicate
         self.sortRules = sortRules
         self.fetchLimit = limit
         self.fetchOffset = offset
+        self.prefetchFields = prefetchFields
     }
 
     /// Creates a paginated fetch descriptor with the specified predicate that,
@@ -49,12 +53,14 @@ public struct PaginatedFetchDescriptor<T: PersistentModel>: Sendable {
         predicate: Predicate<T>,
         sortBy sortRules: [SortRule<T>] = [],
         limit: Int,
-        offset: Int
+        offset: Int,
+        prefetchFields: [T.LazyFields] = []
     ) throws {
         self.modelPredicate = try ModelPredicate(predicate)
         self.sortRules = sortRules
         self.fetchLimit = limit
         self.fetchOffset = offset
+        self.prefetchFields = prefetchFields
     }
 
     /// Creates a paginated fetch descriptor with the specified type that,
@@ -63,8 +69,9 @@ public struct PaginatedFetchDescriptor<T: PersistentModel>: Sendable {
         model: T.Type,
         sortBy sortRules: [SortRule<T>] = [],
         limit: Int,
-        offset: Int
-    ) {
+        offset: Int,
+        prefetchFields: [T.LazyFields] = []
+   ) {
         self.modelPredicate = ModelPredicate<T>(
             runtimeFilter: { _ in true },
             sql: SQLExpression<Bool>(value: true)
@@ -72,6 +79,7 @@ public struct PaginatedFetchDescriptor<T: PersistentModel>: Sendable {
         self.sortRules = sortRules
         self.fetchLimit = limit
         self.fetchOffset = offset
+        self.prefetchFields = prefetchFields
     }
 
     #if VeinFilter
@@ -81,12 +89,14 @@ public struct PaginatedFetchDescriptor<T: PersistentModel>: Sendable {
             filter: VeinFilter.Filter1<T>,
             sortBy sortRules: [SortRule<T>] = [],
             limit: Int,
-            offset: Int
-        ) throws {
+            offset: Int,
+            prefetchFields: [T.LazyFields] = []
+      ) throws {
             self.modelPredicate = try ModelPredicate(filter)
             self.sortRules = sortRules
             self.fetchLimit = limit
             self.fetchOffset = offset
+            self.prefetchFields = prefetchFields
         }
     #endif
 }
@@ -103,49 +113,60 @@ public struct FetchDescriptor<T: PersistentModel> {
     /// Models pending deletion will still be removed from the results.
     public var includePendingChanges = true
 
+    /// The ``@LazyField``s to fetch eagerly.
+    public var prefetchFields: [T.LazyFields]
+
     /// Creates a fetch descriptor with the specified ``ModelPredicate`` that,
     /// optionally, arranges the fetched models in a particular order.
     public init(
         predicate: ModelPredicate<T>,
-        sortBy sortRules: [SortRule<T>] = []
+        sortBy sortRules: [SortRule<T>] = [],
+        prefetchFields: [T.LazyFields] = []
     ) {
         self.modelPredicate = predicate
         self.sortRules = sortRules
+        self.prefetchFields = prefetchFields
     }
 
     /// Creates a fetch descriptor with the specified predicate that,
     /// optionally, arranges the fetched models in a particular order.
     @available(macOS 14, iOS 17, tvOS 17, macCatalyst 17, *)
-    public init(
+        public init(
         predicate: Predicate<T>,
-        sortBy sortRules: [SortRule<T>] = []
+        sortBy sortRules: [SortRule<T>] = [],
+        prefetchFields: [T.LazyFields] = []
     ) throws {
         self.modelPredicate = try ModelPredicate(predicate)
         self.sortRules = sortRules
+        self.prefetchFields = prefetchFields
     }
 
     /// Creates a fetch descriptor with the specified type that,
     /// optionally, arranges the fetched models in a particular order.
     public init(
         model: T.Type,
-        sortBy sortRules: [SortRule<T>] = []
+        sortBy sortRules: [SortRule<T>] = [],
+        prefetchFields: [T.LazyFields] = []
     ) {
         self.modelPredicate = ModelPredicate<T>(
             runtimeFilter: { _ in true },
             sql: SQLExpression<Bool>(value: true)
         )
         self.sortRules = sortRules
+        self.prefetchFields = prefetchFields
     }
 
     #if VeinFilter
-        /// Creates a fetch descriptor with the specified filter that,
-        /// optionally, arranges the fetched models in a particular order.
-        public init(
-            filter: VeinFilter.Filter1<T>,
-            sortBy sortRules: [SortRule<T>] = []
-        ) throws {
-            self.modelPredicate = try ModelPredicate(filter)
-            self.sortRules = sortRules
-        }
+    /// Creates a fetch descriptor with the specified filter that,
+    /// optionally, arranges the fetched models in a particular order.
+    public init(
+        filter: VeinFilter.Filter1<T>,
+        sortBy sortRules: [SortRule<T>] = [],
+        prefetchFields: [T.LazyFields] = []
+    ) throws {
+        self.modelPredicate = try ModelPredicate(filter)
+        self.sortRules = sortRules
+        self.prefetchFields = prefetchFields
+    }
     #endif
 }

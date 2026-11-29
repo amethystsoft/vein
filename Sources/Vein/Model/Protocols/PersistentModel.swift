@@ -22,6 +22,7 @@ import SQLiteDB
 /// Concurrent writes to relationships are not yet recommended.
 /// Vein does not yet update in memory models in reaction to on disk changes.
 public protocol PersistentModel: AnyObject, Sendable {
+    associatedtype LazyFields: Sendable, RawRepresentable where LazyFields.RawValue == String
     /// The name of the SQLite table associated with this model.
     static var schema: String { get }
 
