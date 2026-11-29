@@ -23,7 +23,8 @@ extension ManagedObjectContext {
     ) throws(MOCError) -> [T] {
         do {
             let table = Table(T.schema).filter(predicate.sql)
-            let eagerLoadedFields = T._fieldInformation.eagerLoaded
+            let eagerLoadedFields = T._fieldInformation
+                .eagerLoadedIncludingOptionalLazy(eagerFetchingLazyFields)
 
             var fieldsToLoad = eagerLoadedFields.map(\.fetchExpressible)
             fieldsToLoad.append(SQLExpression<String>("id"))
@@ -56,9 +57,9 @@ extension ManagedObjectContext {
                 results = try connection.prepare(select)
             } catch let error as SQLiteDB.Result {
                 switch error.parse() {
-                case .noSuchTable:
-                    break
-                default: throw error
+                    case .noSuchTable:
+                        break
+                    default: throw error
                 }
             }
             var resultIDs = Set<ULID>()
@@ -74,17 +75,27 @@ extension ManagedObjectContext {
                             if predicate.runtimeFilter(alreadyTrackedModel) {
                                 models.append(alreadyTrackedModel)
                                 resultIDs.insert(alreadyTrackedModel.id)
+
+                                if !eagerFetchingLazyFields.isEmpty {
+
+                                }
                             }
                             continue
                         }
                         var fields = [String: SQLiteValue]()
+                        var lazyFields = [String: SQLiteValue]()
 
                         for field in eagerLoadedFields {
-                            fields[field.key] = SQLiteValue(
+                            let value = SQLiteValue(
                                 typeName: field.typeName,
                                 key: field.key,
                                 row: row
                             )
+                            if field.eagerLoaded {
+                                fields[field.key] = value
+                            } else {
+                                lazyFields[field.key] = value
+                            }
                         }
 
                         let model = T(id: id, fields: fields)
@@ -101,7 +112,7 @@ extension ManagedObjectContext {
                     !resultIDs.contains(insert.id),
                     let model = insert as? T,
                     predicate.runtimeFilter(model)
-                    {
+                {
                     models.append(model)
                     resultIDs.insert(model.id)
                 }
@@ -112,7 +123,7 @@ extension ManagedObjectContext {
                     !resultIDs.contains(touch.id),
                     let model = touch as? T,
                     predicate.runtimeFilter(model)
-                    { models.append(model) }
+                { models.append(model) }
             }
             return models.sorted(using: sortDescriptors ?? [SortRule<T>(\.id)])
         } catch let error as ManagedObjectContextError {
@@ -166,9 +177,9 @@ extension ManagedObjectContext {
                 results = try connection.prepare(select)
             } catch let error as SQLiteDB.Result {
                 switch error.parse() {
-                case .noSuchTable:
-                    break
-                default: throw error
+                    case .noSuchTable:
+                        break
+                    default: throw error
                 }
             }
             var resultIDs = Set<ULID>()
@@ -216,21 +227,21 @@ extension ManagedObjectContext {
 
     nonisolated func _fetchSingleProperty<Field: PersistedField>(field: Field) throws(MOCError)
         -> Field.WrappedType.PersistentRepresentation
-        {
+    {
         typealias T = Field.WrappedType
         guard let key = field.key else {
             if let model = field.model {
                 throw MOCError
                     .keyMissing(
-                    message: "raised by schema \(model._getSchema()) on property of type '\(T.self)'"
-                )
+                        message: "raised by schema \(model._getSchema()) on property of type '\(T.self)'"
+                    )
             } else {
                 throw MOCError
                     .keyMissing(message: "raised by unknown schema on property of type '\(T.self)'")
             }
         }
         guard let model = field.model
-            else {
+        else {
             throw MOCError.modelReference(message: "raised by field with property name '\(key)'")
         }
 
@@ -252,8 +263,8 @@ extension ManagedObjectContext {
             }
             throw MOCError
                 .unexpectedlyEmptyResult(
-                message: "raised by field with property name '\(key)' of Model '\(model._getSchema())' with id \(model.id.ulidString)"
-            )
+                    message: "raised by field with property name '\(key)' of Model '\(model._getSchema())' with id \(model.id.ulidString)"
+                )
         } catch let error as ManagedObjectContextError {
             throw error
         } catch let error as SQLiteDB.Result {
@@ -270,7 +281,7 @@ extension ManagedObjectContext {
                 MigrationTable.schema,
                 SystemTable.schema
             ].contains($0) == false &&
-            !$0.starts(with: "sqlite_")
+                !$0.starts(with: "sqlite_")
         }
     }
 
@@ -281,7 +292,7 @@ extension ManagedObjectContext {
                 MigrationTable.schema,
                 SystemTable.schema
             ].contains($0) == false &&
-            !$0.starts(with: "sqlite_")
+                !$0.starts(with: "sqlite_")
         }
 
         var nonEmpty = [String]()

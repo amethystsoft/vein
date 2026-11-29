@@ -144,6 +144,17 @@ public final class LazyField<T: Persistable>: PersistedField, @unchecked Sendabl
         set { wrappedValue = newValue }
     }
 
+    public func hydrateIfUntouched(raw: SQLiteValue?) throws {
+        guard let raw else { return }
+        try lock.withLock {
+            guard !_wasTouched else { return }
+            let decoded = try T.init(fromPersistent: T.PersistentRepresentation.decode(
+                sqliteValue: raw
+            ))
+            store = decoded
+        }
+    }
+
     // Connect model instance to wrapper.
     public static subscript<OuterSelf: PersistentModel>(
         _enclosingInstance observed: OuterSelf,

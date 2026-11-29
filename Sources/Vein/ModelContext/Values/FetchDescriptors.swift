@@ -71,7 +71,7 @@ public struct PaginatedFetchDescriptor<T: PersistentModel>: Sendable {
         limit: Int,
         offset: Int,
         prefetchFields: [T.LazyFields] = []
-   ) {
+    ) {
         self.modelPredicate = ModelPredicate<T>(
             runtimeFilter: { _ in true },
             sql: SQLExpression<Bool>(value: true)
@@ -91,7 +91,7 @@ public struct PaginatedFetchDescriptor<T: PersistentModel>: Sendable {
             limit: Int,
             offset: Int,
             prefetchFields: [T.LazyFields] = []
-      ) throws {
+        ) throws {
             self.modelPredicate = try ModelPredicate(filter)
             self.sortRules = sortRules
             self.fetchLimit = limit
@@ -131,7 +131,7 @@ public struct FetchDescriptor<T: PersistentModel> {
     /// Creates a fetch descriptor with the specified predicate that,
     /// optionally, arranges the fetched models in a particular order.
     @available(macOS 14, iOS 17, tvOS 17, macCatalyst 17, *)
-        public init(
+    public init(
         predicate: Predicate<T>,
         sortBy sortRules: [SortRule<T>] = [],
         prefetchFields: [T.LazyFields] = []
@@ -157,16 +157,16 @@ public struct FetchDescriptor<T: PersistentModel> {
     }
 
     #if VeinFilter
-    /// Creates a fetch descriptor with the specified filter that,
-    /// optionally, arranges the fetched models in a particular order.
-    public init(
-        filter: VeinFilter.Filter1<T>,
-        sortBy sortRules: [SortRule<T>] = [],
-        prefetchFields: [T.LazyFields] = []
-    ) throws {
-        self.modelPredicate = try ModelPredicate(filter)
-        self.sortRules = sortRules
-        self.prefetchFields = prefetchFields
-    }
+        /// Creates a fetch descriptor with the specified filter that,
+        /// optionally, arranges the fetched models in a particular order.
+        public init(
+            filter: VeinFilter.Filter1<T>,
+            sortBy sortRules: [SortRule<T>] = [],
+            prefetchFields: [T.LazyFields] = []
+        ) throws {
+            self.modelPredicate = try ModelPredicate(filter)
+            self.sortRules = sortRules
+            self.prefetchFields = prefetchFields
+        }
     #endif
 }

@@ -242,6 +242,16 @@ extension PersistentModel {
             }
         }
     }
+
+    /// Populates lazy fields with prefetched data
+    func hydrate(with data: [String: SQLiteValue]) {
+        for field in self._fields where field.isLazy {
+            guard
+                let field = field as? LazyField,
+                !field.wasTouched
+            else { continue }
+        }
+    }
 }
 
 /// An interface for describing a specific version of a schema, including the models it contains.

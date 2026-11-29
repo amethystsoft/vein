@@ -91,8 +91,8 @@
     }
 
     extension Test: Equatable {
-    fileprivate static func == (lhs: borrowing V1.Test, rhs: borrowing V1.Test) -> Bool {
-        lhs.id == rhs.id
+        fileprivate static func == (lhs: borrowing V1.Test, rhs: borrowing V1.Test) -> Bool {
+            lhs.id == rhs.id
+        }
     }
-}
 #endif

@@ -72,7 +72,6 @@ struct PredicateConversionErrorTests {
 fileprivate enum V1: VersionedSchema {
     static let version: Vein.ModelVersion = .init(1, 0, 0)
 
-
     static let models: [any Vein.PersistentModel.Type] = [Test.self]
 
     @Model
