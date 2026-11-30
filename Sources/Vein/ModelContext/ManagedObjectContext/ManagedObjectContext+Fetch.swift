@@ -57,9 +57,9 @@ extension ManagedObjectContext {
                 results = try connection.prepare(select)
             } catch let error as SQLiteDB.Result {
                 switch error.parse() {
-                case .noSuchTable:
-                    break
-                default: throw error
+                    case .noSuchTable:
+                        break
+                    default: throw error
                 }
             }
             var resultIDs = Set<ULID>()
@@ -77,13 +77,19 @@ extension ManagedObjectContext {
                                 resultIDs.insert(alreadyTrackedModel.id)
 
                                 if !eagerFetchingLazyFields.isEmpty {
-                                    alreadyTrackedModel.hydrate(with: row, fieldsToHydrate: eagerFetchingLazyFields.map(\.rawValue))
+                                    alreadyTrackedModel.hydrate(
+                                        with: row,
+                                        fieldsToHydrate: eagerFetchingLazyFields.map(\.rawValue)
+                                    )
                                 }
                             }
                             continue
                         }
 
-                        let (fields, lazyFields) = _sqliteValues(from: row, eagerLoadedFields: eagerLoadedFields)
+                        let (fields, lazyFields) = _sqliteValues(
+                            from: row,
+                            eagerLoadedFields: eagerLoadedFields
+                        )
 
                         let model = T(id: id, fields: fields)
                         model.context = self
@@ -102,7 +108,7 @@ extension ManagedObjectContext {
                     !resultIDs.contains(insert.id),
                     let model = insert as? T,
                     predicate.runtimeFilter(model)
-                    {
+                {
                     models.append(model)
                     resultIDs.insert(model.id)
                 }
@@ -113,7 +119,7 @@ extension ManagedObjectContext {
                     !resultIDs.contains(touch.id),
                     let model = touch as? T,
                     predicate.runtimeFilter(model)
-                    { models.append(model) }
+                { models.append(model) }
             }
             return models.sorted(using: sortDescriptors ?? [SortRule<T>(\.id)])
         } catch let error as ManagedObjectContextError {
@@ -134,7 +140,8 @@ extension ManagedObjectContext {
     ) throws(MOCError) -> [T] {
         do {
             let table = Table(T.schema).filter(predicate.sql)
-            let eagerLoadedFields = T._fieldInformation.eagerLoadedIncludingOptionalLazy(eagerFetchingLazyFields)
+            let eagerLoadedFields = T._fieldInformation
+                .eagerLoadedIncludingOptionalLazy(eagerFetchingLazyFields)
 
             var fieldsToLoad = eagerLoadedFields.map(\.fetchExpressible)
             fieldsToLoad.append(SQLExpression<String>("id"))
@@ -167,9 +174,9 @@ extension ManagedObjectContext {
                 results = try connection.prepare(select)
             } catch let error as SQLiteDB.Result {
                 switch error.parse() {
-                case .noSuchTable:
-                    break
-                default: throw error
+                    case .noSuchTable:
+                        break
+                    default: throw error
                 }
             }
             var resultIDs = Set<ULID>()
@@ -186,133 +193,139 @@ extension ManagedObjectContext {
                             resultIDs.insert(alreadyTrackedModel.id)
 
                             if !eagerFetchingLazyFields.isEmpty {
-                                alreadyTrackedModel.hydrate(with: row, fieldsToHydrate: eagerFetchingLazyFields.map(\.rawValue))
+                                alreadyTrackedModel.hydrate(
+                                    with: row,
+                                    fieldsToHydrate: eagerFetchingLazyFields.map(\.rawValue)
+                                )
+                            }
+                            continue
                         }
-                        continue
-                    }
-                    let (fields, lazyFields) = _sqliteValues(from: row, eagerLoadedFields: eagerLoadedFields)
+                        let (fields, lazyFields) = _sqliteValues(
+                            from: row,
+                            eagerLoadedFields: eagerLoadedFields
+                        )
 
-                    let model = T(id: id, fields: fields)
-                    model.context = self
-                    if !lazyFields.isEmpty {
-                        model.hydrate(with: lazyFields)
+                        let model = T(id: id, fields: fields)
+                        model.context = self
+                        if !lazyFields.isEmpty {
+                            model.hydrate(with: lazyFields)
+                        }
+                        models.append(model)
+                        resultIDs.insert(model.id)
+                        startTracking(model)
                     }
-                    models.append(model)
-                    resultIDs.insert(model.id)
-                    startTracking(model)
                 }
+            }
+
+            return models.sorted(using: sortDescriptors ?? [SortRule<T>(\.id)])
+        } catch let error as ManagedObjectContextError {
+            throw error
+        } catch let error as SQLiteDB.Result {
+            throw error.parse()
+        } catch {
+            throw .other(message: error.localizedDescription)
+        }
+    }
+
+    nonisolated func _sqliteValues(
+        from row: SQLiteDB.Row,
+        eagerLoadedFields: [FieldInformation]
+    ) -> ([String: SQLiteValue], [String: SQLiteValue]) {
+        var fields = [String: SQLiteValue]()
+        var lazyFields = [String: SQLiteValue]()
+
+        for field in eagerLoadedFields {
+            let value = SQLiteValue(
+                typeName: field.typeName,
+                key: field.key,
+                row: row
+            )
+            if field.eagerLoaded {
+                fields[field.key] = value
+            } else {
+                lazyFields[field.key] = value
             }
         }
 
-        return models.sorted(using: sortDescriptors ?? [SortRule<T>(\.id)])
-    } catch let error as ManagedObjectContextError {
-        throw error
-} catch let error as SQLiteDB.Result {
-throw error.parse()
-        } catch {
-    throw .other(message: error.localizedDescription)
-}
+        return (fields, lazyFields)
     }
 
-nonisolated func _sqliteValues(
-    from row: SQLiteDB.Row,
-    eagerLoadedFields: [FieldInformation]
-) -> ([String: SQLiteValue], [String: SQLiteValue]) {
-    var fields = [String: SQLiteValue]()
-    var lazyFields = [String: SQLiteValue]()
-
-    for field in eagerLoadedFields {
-        let value = SQLiteValue(
-            typeName: field.typeName,
-            key: field.key,
-            row: row
-        )
-        if field.eagerLoaded {
-            fields[field.key] = value
-        } else {
-            lazyFields[field.key] = value
-        }
-    }
-
-    return (fields, lazyFields)
-}
-
-nonisolated func _fetchSingleProperty<Field: PersistedField>(field: Field) throws(MOCError)
-    -> Field.WrappedType.PersistentRepresentation
+    nonisolated func _fetchSingleProperty<Field: PersistedField>(field: Field) throws(MOCError)
+        -> Field.WrappedType.PersistentRepresentation
     {
-    typealias T = Field.WrappedType
-    guard let key = field.key else {
-        if let model = field.model {
-            throw MOCError
-                .keyMissing(
-                message: "raised by schema \(model._getSchema()) on property of type '\(T.self)'"
-            )
-        } else {
-            throw MOCError
-                .keyMissing(message: "raised by unknown schema on property of type '\(T.self)'")
+        typealias T = Field.WrappedType
+        guard let key = field.key else {
+            if let model = field.model {
+                throw MOCError
+                    .keyMissing(
+                        message: "raised by schema \(model._getSchema()) on property of type '\(T.self)'"
+                    )
+            } else {
+                throw MOCError
+                    .keyMissing(message: "raised by unknown schema on property of type '\(T.self)'")
+            }
         }
-    }
-    guard let model = field.model
+        guard let model = field.model
         else {
-        throw MOCError.modelReference(message: "raised by field with property name '\(key)'")
-    }
-
-    let table = Table(model._getSchema())
-        .filter(SQLExpression<String>("id") == model.id.ulidString)
-    let select = table.select(distinct: [field.fetchExpressible]).limit(1)
-
-    if modelContainer.logConfiguration.sqlQueries {
-        // swiftlint:disable line_length
-        Self.logger.info(
-            "Fetching \(field.instanceKey) of \(model._getSchema()) with \nQuery: '\(select.expression.template)'\nBindings:\(select.expression.bindings)"
-        )
-        // swiftlint:enable line_length
-    }
-
-    do {
-        for row in try connection.prepare(select) {
-            return field.decode(row)
+            throw MOCError.modelReference(message: "raised by field with property name '\(key)'")
         }
-        throw MOCError
-            .unexpectedlyEmptyResult(
-            message: "raised by field with property name '\(key)' of Model '\(model._getSchema())' with id \(model.id.ulidString)"
-        )
-    } catch let error as ManagedObjectContextError {
-        throw error
-    } catch let error as SQLiteDB.Result {
-        throw error.parse()
-    } catch {
-        throw .other(message: error.localizedDescription)
-    }
-}
 
-nonisolated func getAllStoredSchemas() throws -> [String] {
-    let tables = try connection.schema.objectDefinitions(type: .table)
-    return tables.map(\.name).filter {
-        [
-            MigrationTable.schema,
-            SystemTable.schema
-        ].contains($0) == false &&
-        !$0.starts(with: "sqlite_")
-    }
-}
+        let table = Table(model._getSchema())
+            .filter(SQLExpression<String>("id") == model.id.ulidString)
+        let select = table.select(distinct: [field.fetchExpressible]).limit(1)
 
-nonisolated func getNonEmptySchemas() throws -> [String] {
-    let tables = try connection.schema.objectDefinitions(type: .table)
-    let filtered = tables.map(\.name).filter {
-        [
-            MigrationTable.schema,
-            SystemTable.schema
-        ].contains($0) == false &&
-        !$0.starts(with: "sqlite_")
+        if modelContainer.logConfiguration.sqlQueries {
+            // swiftlint:disable line_length
+            Self.logger.info(
+                "Fetching \(field.instanceKey) of \(model._getSchema()) with \nQuery: '\(select.expression.template)'\nBindings:\(select.expression.bindings)"
+            )
+            // swiftlint:enable line_length
+        }
+
+        do {
+            for row in try connection.prepare(select) {
+                return field.decode(row)
+            }
+            throw MOCError
+                .unexpectedlyEmptyResult(
+                    message: "raised by field with property name '\(key)' of Model '\(model._getSchema())' with id \(model.id.ulidString)"
+                )
+        } catch let error as ManagedObjectContextError {
+            throw error
+        } catch let error as SQLiteDB.Result {
+            throw error.parse()
+        } catch {
+            throw .other(message: error.localizedDescription)
+        }
     }
 
-    var nonEmpty = [String]()
-    for table in filtered {
-        guard try connection.scalar(Table(table).count) > 0 else { continue }
-        nonEmpty.append(table)
+    nonisolated func getAllStoredSchemas() throws -> [String] {
+        let tables = try connection.schema.objectDefinitions(type: .table)
+        return tables.map(\.name).filter {
+            [
+                MigrationTable.schema,
+                SystemTable.schema
+            ].contains($0) == false &&
+                !$0.starts(with: "sqlite_")
+        }
     }
 
-    return nonEmpty
-}
+    nonisolated func getNonEmptySchemas() throws -> [String] {
+        let tables = try connection.schema.objectDefinitions(type: .table)
+        let filtered = tables.map(\.name).filter {
+            [
+                MigrationTable.schema,
+                SystemTable.schema
+            ].contains($0) == false &&
+                !$0.starts(with: "sqlite_")
+        }
+
+        var nonEmpty = [String]()
+        for table in filtered {
+            guard try connection.scalar(Table(table).count) > 0 else { continue }
+            nonEmpty.append(table)
+        }
+
+        return nonEmpty
+    }
 }

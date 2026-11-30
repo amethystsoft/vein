@@ -113,7 +113,7 @@ struct Fetch {
         #expect(result.isEmpty)
         #expect(result1.count == 100)
     }
-    
+
     @Test
     func `FetchDescriptor lazyfield hydration`() async throws {
         let container = try ModelContainer(
@@ -144,7 +144,7 @@ struct Fetch {
         // Model instance doesn't exist in memory yet.
         let resultModel = try container2.context.fetch(fetchDescriptor).first
         #expect(resultModel?.flag == true)
-        #expect(resultModel?.lazyField.readFromStore == true) 
+        #expect(resultModel?.lazyField.readFromStore == true)
         #expect(resultModel?.lazyField.storeState == 12)
 
         // Model instance was mutated in memory and doesn't get overwritten with db state
@@ -155,7 +155,6 @@ struct Fetch {
         #expect(resultModel2?.lazyField.storeState == 42)
         #expect(resultModel2?.lazy == 42)
         #expect(resultModel2?.flag == false)
-
 
         // In memory model that wasn't written to gets updated.
         try container.context.save()
@@ -225,7 +224,7 @@ fileprivate enum V0_0_1: VersionedSchema {
     final class Test: Identifiable {
         var flag: Bool
 
-    init(flag: Bool) {
+        init(flag: Bool) {
             self.flag = flag
         }
     }

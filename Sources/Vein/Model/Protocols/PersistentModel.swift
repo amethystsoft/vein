@@ -211,7 +211,7 @@ extension PersistentModel {
             toAddInformation.count
             ==
             newInformationSet.count - oldInformationSet.count
-            else {
+        else {
             throw ManagedObjectContextError
                 .destinationMustHaveOnlyAddedFields(Self.self, newModel)
         }
@@ -220,7 +220,7 @@ extension PersistentModel {
             !toAddInformation.contains(where: {
                 !$0.typeName.isNull
             })
-            else {
+        else {
             throw ManagedObjectContextError
                 .automaticMigrationRequiresOnlyOptionalFieldsAdded(Self.self, newModel)
         }
@@ -237,15 +237,17 @@ extension PersistentModel {
             switch parsed {
                 // Returning, because schema will be created on first Model insert
                 // Therefore noSuchTable is acceptable here
-            case .noSuchTable: return
-            default: throw parsed
+                case .noSuchTable: return
+                default: throw parsed
             }
         }
     }
 
     /// Populates lazy fields with prefetched data
     func hydrate(with row: SQLiteDB.Row, fieldsToHydrate: [String]) {
-        for field in self._fields where field.isLazy && fieldsToHydrate.contains(field.instanceKey) {
+        for field in self._fields
+            where field.isLazy && fieldsToHydrate.contains(field.instanceKey)
+        {
             guard let field = field as? any PersistedField else { continue }
             let sqliteValue = SQLiteValue(
                 typeName: field.typeName,

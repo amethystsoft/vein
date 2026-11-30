@@ -24,7 +24,7 @@ public final class LazyField<T: Persistable>: PersistedField, @unchecked Sendabl
     public typealias WrappedType = T?
 
     #if VeinSCUI
-    public let didChange = Mutex(Publisher())
+        public let didChange = Mutex(Publisher())
     #endif
 
     private let lock = NSLock()
@@ -92,7 +92,7 @@ public final class LazyField<T: Persistable>: PersistedField, @unchecked Sendabl
                 let model = model,
                 let context = model.context
             else { return setAndNotify(newValue) }
-            
+
             let predicateMatches = context._prepareForChange(of: model)
             lock.withLock {
                 setAndNotify(newValue)
@@ -112,7 +112,7 @@ public final class LazyField<T: Persistable>: PersistedField, @unchecked Sendabl
             if !suppressUIUpdates {
                 model?.notifyOfChanges()
                 #if VeinSCUI
-                didChange.mutate { $0.send() }
+                    didChange.mutate { $0.send() }
                 #endif
             }
         } block: {
@@ -120,7 +120,6 @@ public final class LazyField<T: Persistable>: PersistedField, @unchecked Sendabl
             readFromStore = true
         }
     }
-
 
     public func _setStoreToCapturedState(_ state: Any) {
         lock.withLock {
@@ -165,26 +164,26 @@ public final class LazyField<T: Persistable>: PersistedField, @unchecked Sendabl
         _enclosingInstance observed: OuterSelf,
         wrapped wrappedKeyPath: ReferenceWritableKeyPath<OuterSelf, T?>,
         storage storageKeyPath: ReferenceWritableKeyPath<OuterSelf, LazyField<T>>
-        ) -> T? {
-            get {
-                var storage = observed[keyPath: storageKeyPath]
-                storage.lock.withLock {
-                    if storage.model == nil {
-                        storage.model = observed
-                    }
+    ) -> T? {
+        get {
+            var storage = observed[keyPath: storageKeyPath]
+            storage.lock.withLock {
+                if storage.model == nil {
+                    storage.model = observed
                 }
-                return storage.wrappedValue
             }
-            set {
-                var storage = observed[keyPath: storageKeyPath]
-                storage.lock.withLock {
-                    if storage.model == nil {
-                        storage.model = observed
-                    }
-                }
-                storage.wrappedValue = newValue
-            }
+            return storage.wrappedValue
         }
+        set {
+            var storage = observed[keyPath: storageKeyPath]
+            storage.lock.withLock {
+                if storage.model == nil {
+                    storage.model = observed
+                }
+            }
+            storage.wrappedValue = newValue
+        }
+    }
 }
 
 /// An eager loaded field of a ``PersistentModel``.
