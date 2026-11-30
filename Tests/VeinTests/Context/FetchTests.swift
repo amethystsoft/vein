@@ -135,12 +135,65 @@ struct Fetch {
             appID: "de.amethystsoft.vein.fetch",
             encryptionEnabled: false
         )
-        
+
         let fetchDescriptor = FetchDescriptor(
             model: V2.Test.self,
             prefetchFields: [.lazy]
         )
-        
+
+        // Model instance doesn't exist in memory yet.
+        let resultModel = try container2.context.fetch(fetchDescriptor).first
+        #expect(resultModel?.flag == true)
+        #expect(resultModel?.lazyField.readFromStore == true) 
+        #expect(resultModel?.lazyField.storeState == 12)
+
+        // Model instance was mutated in memory and doesn't get overwritten with db state
+        model.lazy = 42
+        model.flag = false
+        let resultModel2 = try container.context.fetch(fetchDescriptor).first
+        #expect(resultModel2 === model)
+        #expect(resultModel2?.lazyField.storeState == 42)
+        #expect(resultModel2?.lazy == 42)
+        #expect(resultModel2?.flag == false)
+
+
+        // In memory model that wasn't written to gets updated.
+        try container.context.save()
+        let resultModel3 = try container2.context.fetch(fetchDescriptor).first
+        #expect(resultModel3 === resultModel)
+        #expect(resultModel3?.lazyField.storeState == 42)
+        #expect(resultModel3?.flag == true)
+    }
+
+    @Test
+    func `PaginatedFetchDescriptor lazyfield hydration`() async throws {
+        let container = try ModelContainer(
+            V2.self,
+            migration: Migration.self,
+            at: nil,
+            appID: "de.amethystsoft.vein.fetch",
+            encryptionEnabled: false
+        )
+
+        let model = V2.Test(flag: true, lazy: 12)
+        try container.context.insert(model)
+        try container.context.save()
+
+        let container2 = try ModelContainer(
+            V2.self,
+            migration: Migration.self,
+            connection: container.getConnection(),
+            appID: "de.amethystsoft.vein.fetch",
+            encryptionEnabled: false
+        )
+
+        let fetchDescriptor = PaginatedFetchDescriptor(
+            model: V2.Test.self,
+            limit: 1,
+            offset: 0,
+            prefetchFields: [.lazy]
+        )
+
         // Model instance doesn't exist in memory yet.
         let resultModel = try container2.context.fetch(fetchDescriptor).first
         #expect(resultModel?.flag == true)
@@ -148,16 +201,19 @@ struct Fetch {
 
         // Model instance was mutated in memory and doesn't get overwritten with db state
         model.lazy = 42
+        model.flag = false
         let resultModel2 = try container.context.fetch(fetchDescriptor).first
         #expect(resultModel2 === model)
         #expect(resultModel2?.lazyField.storeState == 42)
         #expect(resultModel2?.lazy == 42)
+        #expect(resultModel2?.flag == false)
 
         // In memory model that wasn't written to gets updated.
         try container.context.save()
         let resultModel3 = try container2.context.fetch(fetchDescriptor).first
         #expect(resultModel3 === resultModel)
         #expect(resultModel3?.lazyField.storeState == 42)
+        #expect(resultModel3?.flag == true)
     }
 }
 

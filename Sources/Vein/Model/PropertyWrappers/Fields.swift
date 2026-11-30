@@ -24,7 +24,7 @@ public final class LazyField<T: Persistable>: PersistedField, @unchecked Sendabl
     public typealias WrappedType = T?
 
     #if VeinSCUI
-        public let didChange = Mutex(Publisher())
+    public let didChange = Mutex(Publisher())
     #endif
 
     private let lock = NSLock()
@@ -32,7 +32,7 @@ public final class LazyField<T: Persistable>: PersistedField, @unchecked Sendabl
     @_spi(VeinTesting) public var testingStoreSnapshot: WrappedType {
         lock.withLock { store }
     }
-    private var readFromStore = false
+    package private(set) var readFromStore = false
 
     /// ONLY LET MACRO SET
     public var _key: String?
@@ -42,16 +42,13 @@ public final class LazyField<T: Persistable>: PersistedField, @unchecked Sendabl
     @_spi(VeinTesting) public let suppressUIUpdates: Bool
 
     private var _wasTouched: Bool = false
-    public private(set) var wasTouched: Bool {
+
+    public var wasTouched: Bool {
         get {
-            lock.withLock {
-                _wasTouched
-            }
+            lock.withLock { _wasTouched }
         }
         set {
-            lock.withLock {
-                _wasTouched = newValue
-            }
+            lock.withLock { _wasTouched = newValue }
         }
     }
 
@@ -95,12 +92,13 @@ public final class LazyField<T: Persistable>: PersistedField, @unchecked Sendabl
                 let model = model,
                 let context = model.context
             else { return setAndNotify(newValue) }
-
+            
             let predicateMatches = context._prepareForChange(of: model)
-            setAndNotify(newValue)
-            context._markTouched(model, previouslyMatching: predicateMatches)
-
-            wasTouched = true
+            lock.withLock {
+                setAndNotify(newValue)
+                context._markTouched(model, previouslyMatching: predicateMatches)
+                _wasTouched = true
+            }
         }
     }
 
@@ -114,16 +112,15 @@ public final class LazyField<T: Persistable>: PersistedField, @unchecked Sendabl
             if !suppressUIUpdates {
                 model?.notifyOfChanges()
                 #if VeinSCUI
-                    didChange.mutate { $0.send() }
+                didChange.mutate { $0.send() }
                 #endif
             }
         } block: {
-            lock.withLock {
-                store = newValue
-                readFromStore = true
-            }
+            store = newValue
+            readFromStore = true
         }
     }
+
 
     public func _setStoreToCapturedState(_ state: Any) {
         lock.withLock {
@@ -159,6 +156,7 @@ public final class LazyField<T: Persistable>: PersistedField, @unchecked Sendabl
                 sqliteValue: raw
             ))
             store = decoded
+            self.readFromStore = true
         }
     }
 
@@ -167,26 +165,26 @@ public final class LazyField<T: Persistable>: PersistedField, @unchecked Sendabl
         _enclosingInstance observed: OuterSelf,
         wrapped wrappedKeyPath: ReferenceWritableKeyPath<OuterSelf, T?>,
         storage storageKeyPath: ReferenceWritableKeyPath<OuterSelf, LazyField<T>>
-    ) -> T? {
-        get {
-            var storage = observed[keyPath: storageKeyPath]
-            storage.lock.withLock {
-                if storage.model == nil {
-                    storage.model = observed
+        ) -> T? {
+            get {
+                var storage = observed[keyPath: storageKeyPath]
+                storage.lock.withLock {
+                    if storage.model == nil {
+                        storage.model = observed
+                    }
                 }
+                return storage.wrappedValue
             }
-            return storage.wrappedValue
-        }
-        set {
-            var storage = observed[keyPath: storageKeyPath]
-            storage.lock.withLock {
-                if storage.model == nil {
-                    storage.model = observed
+            set {
+                var storage = observed[keyPath: storageKeyPath]
+                storage.lock.withLock {
+                    if storage.model == nil {
+                        storage.model = observed
+                    }
                 }
+                storage.wrappedValue = newValue
             }
-            storage.wrappedValue = newValue
         }
-    }
 }
 
 /// An eager loaded field of a ``PersistentModel``.
