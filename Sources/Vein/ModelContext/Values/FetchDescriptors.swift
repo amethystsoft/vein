@@ -28,6 +28,9 @@ public struct PaginatedFetchDescriptor<T: PersistentModel>: Sendable {
     /// The offset of the first matching model to fetch.
     public var fetchOffset: Int
     /// The ``@LazyField``s to fetch eagerly.
+    ///
+    /// Eager fetched data will only be applied if the in memory instance doesn't have unpersisted changes.
+    /// Old but unchanged in memory data will be replaced, only for LazyFields.
     public var prefetchFields: [T.LazyFields]
 
     /// Creates a paginated fetch descriptor with the specified ``ModelPredicate`` that,
@@ -114,6 +117,9 @@ public struct FetchDescriptor<T: PersistentModel> {
     public var includePendingChanges = true
 
     /// The ``@LazyField``s to fetch eagerly.
+    ///
+    /// Eager fetched data will only be applied if the in memory instance doesn't have unpersisted changes.
+    /// Old but unchanged in memory data will be replaced, only for LazyFields.
     public var prefetchFields: [T.LazyFields]
 
     /// Creates a fetch descriptor with the specified ``ModelPredicate`` that,
