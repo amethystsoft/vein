@@ -9,4 +9,8 @@ public protocol PersistedField: Sendable, FieldBase {
 
 extension PersistedField {
     public func hydrateIfUntouched(raw: SQLiteValue?) throws {}
+
+    var typeName: SQLiteTypeName {
+        WrappedType.sqliteTypeName
+    }
 }

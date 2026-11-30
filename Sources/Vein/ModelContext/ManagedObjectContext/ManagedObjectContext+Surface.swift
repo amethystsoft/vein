@@ -116,7 +116,7 @@ extension ManagedObjectContext {
                 descriptor.modelPredicate,
                 sortingBy: descriptor.sortRules,
                 fetchLimit: (descriptor.fetchLimit, descriptor.fetchOffset),
-                eagerFetchLazyFields: descriptor.prefetchFields
+                eagerFetchingLazyFields: descriptor.prefetchFields
             )
         } catch let error as MOCError {
             switch error {

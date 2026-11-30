@@ -139,6 +139,13 @@ public final class LazyField<T: Persistable>: PersistedField, @unchecked Sendabl
         }
     }
 
+    /// Access the store without triggering a fetch.
+    package var storeState: WrappedType {
+        lock.withLock {
+            self.store
+        }
+    }
+
     public var _persistableValue: T? {
         get { wrappedValue }
         set { wrappedValue = newValue }

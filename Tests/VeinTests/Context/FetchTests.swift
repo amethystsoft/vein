@@ -12,7 +12,7 @@
 
 import Foundation
 import Testing
-@testable import Vein
+@testable @_spi(VeinTesting) import Vein
 #if TEST_SWIFTUI
     @_spi(VeinTesting) @testable import VeinSwiftUI
 #elseif TEST_SCUI
@@ -113,6 +113,52 @@ struct Fetch {
         #expect(result.isEmpty)
         #expect(result1.count == 100)
     }
+    
+    @Test
+    func `FetchDescriptor lazyfield hydration`() async throws {
+        let container = try ModelContainer(
+            V2.self,
+            migration: Migration.self,
+            at: nil,
+            appID: "de.amethystsoft.vein.fetch",
+            encryptionEnabled: false
+        )
+
+        let model = V2.Test(flag: true, lazy: 12)
+        try container.context.insert(model)
+        try container.context.save()
+
+        let container2 = try ModelContainer(
+            V2.self,
+            migration: Migration.self,
+            connection: container.getConnection(),
+            appID: "de.amethystsoft.vein.fetch",
+            encryptionEnabled: false
+        )
+        
+        let fetchDescriptor = FetchDescriptor(
+            model: V2.Test.self,
+            prefetchFields: [.lazy]
+        )
+        
+        // Model instance doesn't exist in memory yet.
+        let resultModel = try container2.context.fetch(fetchDescriptor).first
+        #expect(resultModel?.flag == true)
+        #expect(resultModel?.lazyField.storeState == 12)
+
+        // Model instance was mutated in memory and doesn't get overwritten with db state
+        model.lazy = 42
+        let resultModel2 = try container.context.fetch(fetchDescriptor).first
+        #expect(resultModel2 === model)
+        #expect(resultModel2?.lazyField.storeState == 42)
+        #expect(resultModel2?.lazy == 42)
+
+        // In memory model that wasn't written to gets updated.
+        try container.context.save()
+        let resultModel3 = try container2.context.fetch(fetchDescriptor).first
+        #expect(resultModel3 === resultModel)
+        #expect(resultModel3?.lazyField.storeState == 42)
+    }
 }
 
 fileprivate enum V0_0_1: VersionedSchema {
@@ -123,15 +169,36 @@ fileprivate enum V0_0_1: VersionedSchema {
     final class Test: Identifiable {
         var flag: Bool
 
-        init(flag: Bool) {
+    init(flag: Bool) {
             self.flag = flag
+        }
+    }
+}
+
+fileprivate enum V2: VersionedSchema {
+    static let version = ModelVersion(0, 0, 1)
+    static let models: [any Vein.PersistentModel.Type] = [Test.self]
+
+    @Model
+    final class Test: Identifiable {
+        var flag: Bool
+        @LazyField
+        var lazy: Int?
+
+        var lazyField: LazyField<Int> {
+            _lazy
+        }
+
+        init(flag: Bool, lazy: Int) {
+            self.flag = flag
+            self.lazy = lazy
         }
     }
 }
 
 fileprivate enum Migration: SchemaMigrationPlan {
     static var schemas: [any Vein.VersionedSchema.Type] {
-        [V0_0_1.self]
+        [V0_0_1.self, V2.self]
     }
 
     static var stages: [MigrationStage] {

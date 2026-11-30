@@ -211,7 +211,7 @@ extension PersistentModel {
             toAddInformation.count
             ==
             newInformationSet.count - oldInformationSet.count
-        else {
+            else {
             throw ManagedObjectContextError
                 .destinationMustHaveOnlyAddedFields(Self.self, newModel)
         }
@@ -220,7 +220,7 @@ extension PersistentModel {
             !toAddInformation.contains(where: {
                 !$0.typeName.isNull
             })
-        else {
+            else {
             throw ManagedObjectContextError
                 .automaticMigrationRequiresOnlyOptionalFieldsAdded(Self.self, newModel)
         }
@@ -237,8 +237,30 @@ extension PersistentModel {
             switch parsed {
                 // Returning, because schema will be created on first Model insert
                 // Therefore noSuchTable is acceptable here
-                case .noSuchTable: return
-                default: throw parsed
+            case .noSuchTable: return
+            default: throw parsed
+            }
+        }
+    }
+
+    /// Populates lazy fields with prefetched data
+    func hydrate(with row: SQLiteDB.Row, fieldsToHydrate: [String]) {
+        for field in self._fields where field.isLazy && fieldsToHydrate.contains(field.instanceKey) {
+            guard let field = field as? any PersistedField else { continue }
+            let sqliteValue = SQLiteValue(
+                typeName: field.typeName,
+                key: field.instanceKey,
+                row: row
+            )
+            do {
+                try field.hydrateIfUntouched(raw: sqliteValue)
+            } catch {
+                ManagedObjectContext.logger.warning(
+                    """
+                    Failed to hydrate lazy '\(field.instanceKey)' of '\(field._model?._getSchema() ?? "")' \
+                    with error: \(error.localizedDescription)
+                    """
+                )
             }
         }
     }
@@ -246,10 +268,17 @@ extension PersistentModel {
     /// Populates lazy fields with prefetched data
     func hydrate(with data: [String: SQLiteValue]) {
         for field in self._fields where field.isLazy {
-            guard
-                let field = field as? LazyField,
-                !field.wasTouched
-            else { continue }
+            guard let field = field as? any PersistedField else { continue }
+            do {
+                try field.hydrateIfUntouched(raw: data[field.instanceKey])
+            } catch {
+                ManagedObjectContext.logger.warning(
+                    """
+                    Failed to hydrate lazy '\(field.instanceKey)' of '\(field._model?._getSchema() ?? "")' \
+                    with error: \(error.localizedDescription)
+                    """
+                )
+            }
         }
     }
 }
