@@ -140,32 +140,32 @@
     }
 
     fileprivate enum V0_0_1: VersionedSchema {
-    static let version = ModelVersion(0, 0, 1)
-    static let models: [any Vein.PersistentModel.Type] = [Test.self]
+        static let version = ModelVersion(0, 0, 1)
+        static let models: [any Vein.PersistentModel.Type] = [Test.self]
 
-    @Model
-    final class Test: Identifiable {
-        var someValue: String
+        @Model
+        final class Test: Identifiable {
+            var someValue: String
 
-    init(someValue: String) {
-            self.someValue = someValue
+            init(someValue: String) {
+                self.someValue = someValue
+            }
         }
     }
-}
 
     fileprivate enum Migration: SchemaMigrationPlan {
-    static var schemas: [any Vein.VersionedSchema.Type] {
-        [V0_0_1.self]
+        static var schemas: [any Vein.VersionedSchema.Type] {
+            [V0_0_1.self]
+        }
+
+        static var stages: [MigrationStage] {
+            []
+        }
     }
 
-    static var stages: [MigrationStage] {
-        []
+    extension V0_0_1.Test: Equatable {
+        fileprivate static func == (lhs: V0_0_1.Test, rhs: V0_0_1.Test) -> Bool {
+            lhs.someValue == rhs.someValue
+        }
     }
-}
-
-extension V0_0_1.Test: Equatable {
-    fileprivate static func == (lhs: V0_0_1.Test, rhs: V0_0_1.Test) -> Bool {
-        lhs.someValue == rhs.someValue
-    }
-}
 #endif
