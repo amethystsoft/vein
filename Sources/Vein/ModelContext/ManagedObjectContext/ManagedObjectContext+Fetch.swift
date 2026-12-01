@@ -23,8 +23,9 @@ extension ManagedObjectContext {
     ) throws(MOCError) -> [T] {
         do {
             let table = Table(T.schema).filter(predicate.sql)
+            let lazyFieldNames = eagerFetchingLazyFields.map(\.rawValue)
             let eagerLoadedFields = T._fieldInformation
-                .eagerLoadedIncludingOptionalLazy(eagerFetchingLazyFields)
+                .eagerLoadedIncludingOptionalLazy(lazyFieldNames)
 
             var fieldsToLoad = eagerLoadedFields.map(\.fetchExpressible)
             fieldsToLoad.append(SQLExpression<String>("id"))
@@ -79,7 +80,7 @@ extension ManagedObjectContext {
                                 if !eagerFetchingLazyFields.isEmpty {
                                     alreadyTrackedModel.hydrate(
                                         with: row,
-                                        fieldsToHydrate: eagerFetchingLazyFields.map(\.rawValue)
+                                        fieldsToHydrate: lazyFieldNames
                                     )
                                 }
                             }
@@ -140,8 +141,9 @@ extension ManagedObjectContext {
     ) throws(MOCError) -> [T] {
         do {
             let table = Table(T.schema).filter(predicate.sql)
+            let lazyFieldNames = eagerFetchingLazyFields.map(\.rawValue)
             let eagerLoadedFields = T._fieldInformation
-                .eagerLoadedIncludingOptionalLazy(eagerFetchingLazyFields)
+                .eagerLoadedIncludingOptionalLazy(lazyFieldNames)
 
             var fieldsToLoad = eagerLoadedFields.map(\.fetchExpressible)
             fieldsToLoad.append(SQLExpression<String>("id"))
@@ -195,7 +197,7 @@ extension ManagedObjectContext {
                             if !eagerFetchingLazyFields.isEmpty {
                                 alreadyTrackedModel.hydrate(
                                     with: row,
-                                    fieldsToHydrate: eagerFetchingLazyFields.map(\.rawValue)
+                                    fieldsToHydrate: lazyFieldNames
                                 )
                             }
                             continue

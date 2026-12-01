@@ -47,9 +47,6 @@ public final class LazyField<T: Persistable>: PersistedField, @unchecked Sendabl
         get {
             lock.withLock { _wasTouched }
         }
-        set {
-            lock.withLock { _wasTouched = newValue }
-        }
     }
 
     public var isLazy: Bool {
@@ -212,15 +209,10 @@ public final class Field<T: Persistable>: PersistedField, @unchecked Sendable {
     }
 
     private var _wasTouched: Bool = false
-    public private(set) var wasTouched: Bool {
+    public var wasTouched: Bool {
         get {
             lock.withLock {
                 _wasTouched
-            }
-        }
-        set {
-            lock.withLock {
-                _wasTouched = newValue
             }
         }
     }

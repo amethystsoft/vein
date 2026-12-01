@@ -105,7 +105,8 @@ public struct ModelMacroBase {
         }
 
         let fieldInformationString = fieldInformation.joined(separator: ",\n    ")
-        let lazyFieldEnumCasesString = lazyFieldsEnumCases.joined(separator: "\n    ")
+        let lazyFieldEnumCasesString = lazyFieldsEnumCases
+            .joined(separator: "\n    ")
         var predicateInformationString: String
 
         predicateInformation

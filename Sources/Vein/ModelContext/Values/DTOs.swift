@@ -65,12 +65,9 @@ extension [FieldInformation] {
         self.filter(\.eagerLoaded)
     }
 
-    func eagerLoadedIncludingOptionalLazy<T: RawRepresentable>(_ loadLazy: [T])
-        -> [FieldInformation] where T.RawValue == String
-    {
-        let rawValues = loadLazy.map(\.rawValue)
+    func eagerLoadedIncludingOptionalLazy(_ loadLazy: [String]) -> [FieldInformation] {
         return self.filter {
-            $0.eagerLoaded || rawValues.contains($0.key)
+            $0.eagerLoaded || loadLazy.contains($0.key)
         }
     }
 }
