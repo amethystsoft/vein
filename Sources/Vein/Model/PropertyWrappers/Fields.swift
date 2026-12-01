@@ -96,9 +96,12 @@ public final class LazyField<T: Persistable>: PersistedField, @unchecked Sendabl
             let predicateMatches = context._prepareForChange(of: model)
             lock.withLock {
                 setAndNotify(newValue)
-                context._markTouched(model, previouslyMatching: predicateMatches)
                 _wasTouched = true
             }
+            context._markTouched(
+                model,
+                previouslyMatching: predicateMatches
+            )
         }
     }
 
@@ -235,9 +238,11 @@ public final class Field<T: Persistable>: PersistedField, @unchecked Sendable {
             else { return setAndNotify(newValue) }
 
             let predicateMatches = context._prepareForChange(of: model)
-            setAndNotify(newValue)
+            lock.withLock {
+                setAndNotify(newValue)
+                self._wasTouched = true
+            }
             context._markTouched(model, previouslyMatching: predicateMatches)
-            self.wasTouched = true
         }
     }
 
@@ -251,12 +256,10 @@ public final class Field<T: Persistable>: PersistedField, @unchecked Sendable {
         _withObservationNotification({
             model?.notifyOfChanges()
             #if VeinSCUI
-                didChange.mutate { $0.send() }
+            didChange.mutate { $0.send() }
             #endif
         }) {
-            lock.withLock {
-                store = newValue
-            }
+            store = newValue
         }
     }
 
