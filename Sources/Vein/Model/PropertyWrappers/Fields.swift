@@ -159,6 +159,18 @@ public final class LazyField<T: Persistable>: PersistedField, @unchecked Sendabl
         }
     }
 
+    /// [DO NOT CALL DIRECTLY] Unloads the cached value unless it has unpersisted changes.
+    ///
+    /// Returns `false` if it couldn't be removed due to pending changes or unmanaged model, otherwise `true`.
+    public func _unloadIfUntouched() -> Bool {
+        return lock.withLock {
+            guard !_wasTouched, let model, model.context != nil else { return false }
+            store = nil
+            readFromStore = false
+            return true
+        }
+    }
+
     // Connect model instance to wrapper.
     public static subscript<OuterSelf: PersistentModel>(
         _enclosingInstance observed: OuterSelf,
