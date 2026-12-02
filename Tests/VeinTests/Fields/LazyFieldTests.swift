@@ -13,7 +13,7 @@
 import Foundation
 import Testing
 import SQLiteDB
-@testable import Vein
+@testable @_spi(VeinTesting) import Vein
 #if TEST_SWIFTUI
     @_spi(VeinTesting) @testable import VeinSwiftUI
 #elseif TEST_SCUI
@@ -138,6 +138,82 @@ struct LazyFieldTests {
 
         let field = model.getLazyField()
         #expect(field.wrappedValue == nil)
+    }
+
+    @Test
+    func `doesn't unload unmanaged LazyField`() async throws {
+        let text = "Whoa what an interesting text!"
+        let model = V0_0_1.Test(someValue: "")
+        model.text = text
+
+        #expect(model.unloadCache(of: .text) == nil)
+        #expect(model.getLazyField().storeState == text)
+    }
+
+    @Test
+    func `unloads cached LazyField without changes`() async throws {
+        let container = try ModelContainer(
+            V0_0_1.self,
+            migration: Migration.self,
+            at: nil,
+            appID: "de.amethystsoft.vein.LazyFieldTests",
+            encryptionEnabled: false
+        )
+
+        let text = "Das war einfach wunderbar"
+        let model = V0_0_1.Test(someValue: "")
+        model.text = text
+
+        try container.context.insert(model)
+        try container.context.save()
+
+        let newContainer = try ModelContainer(
+            V0_0_1.self,
+            migration: Migration.self,
+            connection: container.getConnection(),
+            appID: "de.amethystsoft.vein.LazyFieldTests",
+            encryptionEnabled: false
+        )
+
+        guard let fetchedModel = try newContainer.context.fetchAll(V0_0_1.Test.self).first else {
+            Issue.record("Unexpectedly didn't find a model instane.")
+            return
+        }
+        _ = fetchedModel.text
+
+        #expect(fetchedModel.getLazyField().storeState == text)
+        #expect(fetchedModel.unloadCache(of: .text) == true)
+        #expect(fetchedModel.getLazyField().storeState == nil)
+    }
+
+    @Test
+    func `doesn't unload LazyField with pending changes`() async throws {
+        let container = try ModelContainer(
+            V0_0_1.self,
+            migration: Migration.self,
+            at: nil,
+            appID: "de.amethystsoft.vein.LazyFieldTests",
+            encryptionEnabled: false
+        )
+
+        let text = "Was zum Geier ist Minecraft?"
+        let model = V0_0_1.Test(someValue: "")
+        try container.context.insert(model)
+        try container.context.save()
+
+        model.text = text
+        #expect(model.getLazyField().storeState == text)
+        #expect(model.unloadCache(of: .text) == false)
+        #expect(model.getLazyField().storeState == text)
+    }
+
+    @Test
+    func `doesn't unload field of unmanaged model when accessing it directly`() async throws {
+        let text = "Ich hab Hausschuhe - mit Fröschchen"
+        let model = V0_0_1.Test(someValue: "")
+        model.text = text
+        #expect(model.getLazyField()._unloadIfUntouched() == false)
+        #expect(model.getLazyField().storeState == text)
     }
 }
 

@@ -283,6 +283,34 @@ extension PersistentModel {
             }
         }
     }
+
+    /// Unloads a `LazyField`'s cached value unless it has unpersisted changes.
+    /// Only works on managed models.
+    ///
+    /// Returns `true` if the value was removed, `false` if not, due to pending changes
+    /// or `nil` if the model is unmanaged.
+    public func unloadCache(of field: LazyFields) -> Bool? {
+        let rawValue = field.rawValue
+        // No-op on an unmanaged model, there's no cache from disc so there's nothing to unload.
+        guard _context.mutate({ $0 != nil }) else { return nil }
+        guard
+            let target = _fields.first(where: { lazyField in lazyField.instanceKey == rawValue }),
+            let persistedField = target as? any PersistedField
+        else {
+            // Should never happen for a managed model.
+            #if DEBUG
+                ManagedObjectContext.logger.warning(
+                    """
+                    Tried to unload '\(rawValue)' of \(_getSchema()), but couldn't find field. \
+                    Please report this issue on GitHub: amethystsoft/vein
+                    """
+                )
+            #endif
+            return false
+        }
+
+        return persistedField._unloadIfUntouched()
+    }
 }
 
 /// An interface for describing a specific version of a schema, including the models it contains.
