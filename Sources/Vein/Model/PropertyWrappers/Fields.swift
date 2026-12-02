@@ -88,7 +88,7 @@ public final class LazyField<T: Persistable>: PersistedField, @unchecked Sendabl
             guard
                 let model = model,
                 let context = model.context
-            else { return setAndNotify(newValue) }
+            else { return lock.withLock { setAndNotify(newValue) } }
 
             let predicateMatches = context._prepareForChange(of: model)
             lock.withLock {
@@ -227,7 +227,7 @@ public final class Field<T: Persistable>: PersistedField, @unchecked Sendable {
             guard
                 let model = model,
                 let context = model.context
-            else { return setAndNotify(newValue) }
+            else { return lock.withLock { setAndNotify(newValue) } }
 
             let predicateMatches = context._prepareForChange(of: model)
             lock.withLock {
