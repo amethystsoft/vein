@@ -148,6 +148,7 @@ struct LazyFieldTests {
 
         #expect(model.unloadCache(of: .text) == nil)
         #expect(model.getLazyField().storeState == text)
+        #expect(model.getLazyField().wasTouched == false)
     }
 
     @Test
@@ -184,6 +185,7 @@ struct LazyFieldTests {
         #expect(fetchedModel.getLazyField().storeState == text)
         #expect(fetchedModel.unloadCache(of: .text) == true)
         #expect(fetchedModel.getLazyField().storeState == nil)
+        #expect(fetchedModel.getLazyField().wasTouched == false)
     }
 
     @Test
@@ -205,6 +207,7 @@ struct LazyFieldTests {
         #expect(model.getLazyField().storeState == text)
         #expect(model.unloadCache(of: .text) == false)
         #expect(model.getLazyField().storeState == text)
+        #expect(model.getLazyField().wasTouched == true)
     }
 
     @Test
@@ -214,6 +217,7 @@ struct LazyFieldTests {
         model.text = text
         #expect(model.getLazyField()._unloadIfUntouched() == false)
         #expect(model.getLazyField().storeState == text)
+        #expect(model.getLazyField().wasTouched == false)
     }
 }
 

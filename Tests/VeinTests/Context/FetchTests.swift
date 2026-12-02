@@ -146,15 +146,18 @@ struct Fetch {
         #expect(resultModel?.flag == true)
         #expect(resultModel?.lazyField.readFromStore == true)
         #expect(resultModel?.lazyField.storeState == 12)
+        #expect(resultModel?.lazyField.wasTouched == false)
 
         // Model instance was mutated in memory and doesn't get overwritten with db state
         model.lazy = 42
         model.flag = false
+        #expect(model.lazyField.wasTouched)
         let resultModel2 = try container.context.fetch(fetchDescriptor).first
         #expect(resultModel2 === model)
         #expect(resultModel2?.lazyField.storeState == 42)
         #expect(resultModel2?.lazy == 42)
         #expect(resultModel2?.flag == false)
+        #expect(resultModel2?.lazyField.wasTouched == true)
 
         // In memory model that wasn't written to gets updated.
         try container.context.save()
@@ -162,6 +165,7 @@ struct Fetch {
         #expect(resultModel3 === resultModel)
         #expect(resultModel3?.lazyField.storeState == 42)
         #expect(resultModel3?.flag == true)
+        #expect(resultModel3?.lazyField.wasTouched == false)
     }
 
     @Test
@@ -197,15 +201,18 @@ struct Fetch {
         #expect(resultModel?.flag == true)
         #expect(resultModel?.lazyField.readFromStore == true)
         #expect(resultModel?.lazyField.storeState == 12)
+        #expect(resultModel?.lazyField.wasTouched == false)
 
         // Model instance was mutated in memory and doesn't get overwritten with db state
         model.lazy = 42
         model.flag = false
+        #expect(model.lazyField.wasTouched)
         let resultModel2 = try container.context.fetch(fetchDescriptor).first
         #expect(resultModel2 === model)
         #expect(resultModel2?.lazyField.storeState == 42)
         #expect(resultModel2?.lazy == 42)
         #expect(resultModel2?.flag == false)
+        #expect(resultModel2?.lazyField.wasTouched == true)
 
         // In memory model that wasn't written to gets updated.
         try container.context.save()
@@ -213,6 +220,7 @@ struct Fetch {
         #expect(resultModel3 === resultModel)
         #expect(resultModel3?.lazyField.storeState == 42)
         #expect(resultModel3?.flag == true)
+        #expect(resultModel3?.lazyField.wasTouched == false)
     }
 
     @Test
@@ -248,15 +256,18 @@ struct Fetch {
         let resultModel = try container2.context.fetch(fetchDescriptor).first
         #expect(resultModel?.flag == true)
         #expect(resultModel?.lazyField.storeState == 12)
+        #expect(resultModel?.lazyField.wasTouched == false)
 
         // Model instance was mutated in memory and doesn't get overwritten with db state
         model.lazy = 42
         model.flag = false
+        #expect(model.lazyField.wasTouched)
         let resultModel2 = try container.context.fetch(fetchDescriptor).first
         #expect(resultModel2 === model)
         #expect(resultModel2?.lazyField.storeState == 42)
         #expect(resultModel2?.lazy == 42)
         #expect(resultModel2?.flag == false)
+        #expect(resultModel2?.lazyField.wasTouched == true)
 
         // In memory model that wasn't written to gets updated.
         try container.context.save()
@@ -264,6 +275,7 @@ struct Fetch {
         #expect(resultModel3 === resultModel)
         #expect(resultModel3?.lazyField.storeState == 42)
         #expect(resultModel3?.flag == true)
+        #expect(resultModel3?.lazyField.wasTouched == false)
     }
 }
 
