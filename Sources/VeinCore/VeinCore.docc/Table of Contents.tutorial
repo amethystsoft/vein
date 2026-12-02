@@ -32,4 +32,8 @@
     @Chapter(name: "Unit Testing Migrations") {
         @TutorialReference(tutorial: "doc:MigrationUnitTests")
     }
+
+    @Chapter(name: "Advanced LazyFields") {
+    	@TutorialReference(tutorial: "doc:AdvancedLazyFields")
+    }
 }
