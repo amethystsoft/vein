@@ -67,6 +67,8 @@ extension ManagedObjectContext {
 
             if let results {
                 identityMap.batched { getTracked, startTracking in
+                    var fields = [String: SQLiteValue]()
+                    var lazyFields = [String: SQLiteValue]()
                     for row in results {
                         let id = ULID(ulidString: row[SQLExpression<String>("id")])!
 
@@ -87,9 +89,14 @@ extension ManagedObjectContext {
                             continue
                         }
 
-                        let (fields, lazyFields) = _sqliteValues(
+                        // Not removing values is safe, because they get overwritten anyway.
+                        // It remains useful while the model initializer doesn't store the dictionary
+                        // AND the function overwrites every field.
+                        _sqliteValues(
                             from: row,
-                            eagerLoadedFields: eagerLoadedFields
+                            eagerLoadedFields: eagerLoadedFields,
+                            fields: &fields,
+                            lazyFields: &lazyFields
                         )
 
                         let model = T(id: id, fields: fields)
@@ -185,6 +192,9 @@ extension ManagedObjectContext {
 
             if let results {
                 identityMap.batched { getTracked, startTracking in
+                    var fields = [String: SQLiteValue]()
+                    var lazyFields = [String: SQLiteValue]()
+
                     for row in results {
                         let id = ULID(ulidString: row[SQLExpression<String>("id")])!
 
@@ -202,9 +212,15 @@ extension ManagedObjectContext {
                             }
                             continue
                         }
-                        let (fields, lazyFields) = _sqliteValues(
+
+                        // Not removing values is safe, because they get overwritten anyway.
+                        // It remains useful while the model initializer doesn't store the dictionary
+                        // AND the function overwrites every field.
+                        _sqliteValues(
                             from: row,
-                            eagerLoadedFields: eagerLoadedFields
+                            eagerLoadedFields: eagerLoadedFields,
+                            fields: &fields,
+                            lazyFields: &lazyFields
                         )
 
                         let model = T(id: id, fields: fields)
@@ -229,13 +245,13 @@ extension ManagedObjectContext {
         }
     }
 
+    @inline(always)
     nonisolated func _sqliteValues(
         from row: SQLiteDB.Row,
-        eagerLoadedFields: [FieldInformation]
-    ) -> ([String: SQLiteValue], [String: SQLiteValue]) {
-        var fields = [String: SQLiteValue]()
-        var lazyFields = [String: SQLiteValue]()
-
+        eagerLoadedFields: [FieldInformation],
+        fields: inout [String: SQLiteValue],
+        lazyFields: inout [String: SQLiteValue]
+    ) {
         for field in eagerLoadedFields {
             let value = SQLiteValue(
                 typeName: field.typeName,
@@ -248,8 +264,6 @@ extension ManagedObjectContext {
                 lazyFields[field.key] = value
             }
         }
-
-        return (fields, lazyFields)
     }
 
     nonisolated func _fetchSingleProperty<Field: PersistedField>(field: Field) throws(MOCError)
