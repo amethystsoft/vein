@@ -144,15 +144,11 @@
         static let models: [any Vein.PersistentModel.Type] = [Test.self]
 
         @Model
-        final class Test: Identifiable, Equatable {
+        final class Test: Identifiable {
             var someValue: String
 
             init(someValue: String) {
                 self.someValue = someValue
-            }
-
-            static func == (lhs: V0_0_1.Test, rhs: V0_0_1.Test) -> Bool {
-                lhs.someValue == rhs.someValue
             }
         }
     }
@@ -164,6 +160,12 @@
 
         static var stages: [MigrationStage] {
             []
+        }
+    }
+
+    extension V0_0_1.Test: Equatable {
+        fileprivate static func == (lhs: V0_0_1.Test, rhs: V0_0_1.Test) -> Bool {
+            lhs.someValue == rhs.someValue
         }
     }
 #endif

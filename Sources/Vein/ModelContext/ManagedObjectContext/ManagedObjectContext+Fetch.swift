@@ -18,11 +18,14 @@ extension ManagedObjectContext {
     /// Returns all models matching the predicate.
     nonisolated func _fetchAll<T: PersistentModel>(
         _ predicate: ModelPredicate<T>,
-        sortingBy sortDescriptors: [SortRule<T>]?
+        sortingBy sortDescriptors: [SortRule<T>]?,
+        eagerFetchingLazyFields: [T.LazyFields] = []
     ) throws(MOCError) -> [T] {
         do {
             let table = Table(T.schema).filter(predicate.sql)
-            let eagerLoadedFields = T._fieldInformation.eagerLoaded
+            let lazyFieldNames = eagerFetchingLazyFields.map(\.rawValue)
+            let eagerLoadedFields = T._fieldInformation
+                .eagerLoadedIncludingOptionalLazy(lazyFieldNames)
 
             var fieldsToLoad = eagerLoadedFields.map(\.fetchExpressible)
             fieldsToLoad.append(SQLExpression<String>("id"))
@@ -64,6 +67,8 @@ extension ManagedObjectContext {
 
             if let results {
                 identityMap.batched { getTracked, startTracking in
+                    var fields = [String: SQLiteValue]()
+                    var lazyFields = [String: SQLiteValue]()
                     for row in results {
                         let id = ULID(ulidString: row[SQLExpression<String>("id")])!
 
@@ -73,21 +78,32 @@ extension ManagedObjectContext {
                             if predicate.runtimeFilter(alreadyTrackedModel) {
                                 models.append(alreadyTrackedModel)
                                 resultIDs.insert(alreadyTrackedModel.id)
+
+                                if !eagerFetchingLazyFields.isEmpty {
+                                    alreadyTrackedModel.hydrate(
+                                        with: row,
+                                        fieldsToHydrate: lazyFieldNames
+                                    )
+                                }
                             }
                             continue
                         }
-                        var fields = [String: SQLiteValue]()
 
-                        for field in eagerLoadedFields {
-                            fields[field.key] = SQLiteValue(
-                                typeName: field.typeName,
-                                key: field.key,
-                                row: row
-                            )
-                        }
+                        // Not removing values is safe, because they get overwritten anyway.
+                        // It remains useful while the model initializer doesn't store the dictionary
+                        // AND the function overwrites every field.
+                        _sqliteValues(
+                            from: row,
+                            eagerLoadedFields: eagerLoadedFields,
+                            fields: &fields,
+                            lazyFields: &lazyFields
+                        )
 
                         let model = T(id: id, fields: fields)
                         model.context = self
+                        if !lazyFields.isEmpty {
+                            model.hydrate(with: lazyFields)
+                        }
                         models.append(model)
                         resultIDs.insert(model.id)
                         startTracking(model)
@@ -128,10 +144,13 @@ extension ManagedObjectContext {
         _ predicate: ModelPredicate<T>,
         sortingBy sortDescriptors: [SortRule<T>]?,
         fetchLimit: (limit: Int, offset: Int)?,
+        eagerFetchingLazyFields: [T.LazyFields] = []
     ) throws(MOCError) -> [T] {
         do {
             let table = Table(T.schema).filter(predicate.sql)
-            let eagerLoadedFields = T._fieldInformation.eagerLoaded
+            let lazyFieldNames = eagerFetchingLazyFields.map(\.rawValue)
+            let eagerLoadedFields = T._fieldInformation
+                .eagerLoadedIncludingOptionalLazy(lazyFieldNames)
 
             var fieldsToLoad = eagerLoadedFields.map(\.fetchExpressible)
             fieldsToLoad.append(SQLExpression<String>("id"))
@@ -173,6 +192,9 @@ extension ManagedObjectContext {
 
             if let results {
                 identityMap.batched { getTracked, startTracking in
+                    var fields = [String: SQLiteValue]()
+                    var lazyFields = [String: SQLiteValue]()
+
                     for row in results {
                         let id = ULID(ulidString: row[SQLExpression<String>("id")])!
 
@@ -181,20 +203,31 @@ extension ManagedObjectContext {
                         if let alreadyTrackedModel = getTracked(T.self, id) {
                             models.append(alreadyTrackedModel)
                             resultIDs.insert(alreadyTrackedModel.id)
+
+                            if !eagerFetchingLazyFields.isEmpty {
+                                alreadyTrackedModel.hydrate(
+                                    with: row,
+                                    fieldsToHydrate: lazyFieldNames
+                                )
+                            }
                             continue
                         }
-                        var fields = [String: SQLiteValue]()
 
-                        for field in eagerLoadedFields {
-                            fields[field.key] = SQLiteValue(
-                                typeName: field.typeName,
-                                key: field.key,
-                                row: row
-                            )
-                        }
+                        // Not removing values is safe, because they get overwritten anyway.
+                        // It remains useful while the model initializer doesn't store the dictionary
+                        // AND the function overwrites every field.
+                        _sqliteValues(
+                            from: row,
+                            eagerLoadedFields: eagerLoadedFields,
+                            fields: &fields,
+                            lazyFields: &lazyFields
+                        )
 
                         let model = T(id: id, fields: fields)
                         model.context = self
+                        if !lazyFields.isEmpty {
+                            model.hydrate(with: lazyFields)
+                        }
                         models.append(model)
                         resultIDs.insert(model.id)
                         startTracking(model)
@@ -209,6 +242,27 @@ extension ManagedObjectContext {
             throw error.parse()
         } catch {
             throw .other(message: error.localizedDescription)
+        }
+    }
+
+    @inline(always)
+    nonisolated func _sqliteValues(
+        from row: SQLiteDB.Row,
+        eagerLoadedFields: [FieldInformation],
+        fields: inout [String: SQLiteValue],
+        lazyFields: inout [String: SQLiteValue]
+    ) {
+        for field in eagerLoadedFields {
+            let value = SQLiteValue(
+                typeName: field.typeName,
+                key: field.key,
+                row: row
+            )
+            if field.eagerLoaded {
+                fields[field.key] = value
+            } else {
+                lazyFields[field.key] = value
+            }
         }
     }
 

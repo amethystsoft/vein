@@ -22,6 +22,7 @@ import SQLiteDB
 /// Concurrent writes to relationships are not yet recommended.
 /// Vein does not yet update in memory models in reaction to on disk changes.
 public protocol PersistentModel: AnyObject, Sendable {
+    associatedtype LazyFields: Sendable, RawRepresentable where LazyFields.RawValue == String
     /// The name of the SQLite table associated with this model.
     static var schema: String { get }
 
@@ -238,6 +239,47 @@ extension PersistentModel {
                 // Therefore noSuchTable is acceptable here
                 case .noSuchTable: return
                 default: throw parsed
+            }
+        }
+    }
+
+    /// Populates lazy fields with prefetched data
+    func hydrate(with row: SQLiteDB.Row, fieldsToHydrate: [String]) {
+        for field in self._fields
+            where field.isLazy && fieldsToHydrate.contains(field.instanceKey)
+        {
+            guard let field = field as? any PersistedField else { continue }
+            let sqliteValue = SQLiteValue(
+                typeName: field.typeName,
+                key: field.instanceKey,
+                row: row
+            )
+            do {
+                try field.hydrateIfUntouched(raw: sqliteValue)
+            } catch {
+                ManagedObjectContext.logger.warning(
+                    """
+                    Failed to hydrate lazy '\(field.instanceKey)' of '\(field._model?._getSchema() ?? "")' \
+                    with error: \(error.localizedDescription)
+                    """
+                )
+            }
+        }
+    }
+
+    /// Populates lazy fields with prefetched data
+    func hydrate(with data: [String: SQLiteValue]) {
+        for field in self._fields where field.isLazy {
+            guard let field = field as? any PersistedField else { continue }
+            do {
+                try field.hydrateIfUntouched(raw: data[field.instanceKey])
+            } catch {
+                ManagedObjectContext.logger.warning(
+                    """
+                    Failed to hydrate lazy '\(field.instanceKey)' of '\(field._model?._getSchema() ?? "")' \
+                    with error: \(error.localizedDescription)
+                    """
+                )
             }
         }
     }

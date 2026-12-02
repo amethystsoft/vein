@@ -76,14 +76,11 @@
         static let models: [any Vein.PersistentModel.Type] = [Test.self]
 
         @Model
-        final class Test: Equatable {
+        final class Test {
             var foo: String?
             var bar: Int = 1
             @Relationship
             var test: Test?
-            static func == (lhs: borrowing V1.Test, rhs: borrowing V1.Test) -> Bool {
-                lhs.id == rhs.id
-            }
         }
     }
 
@@ -91,5 +88,11 @@
 
     extension Test {
         var noFieldInformationAboutThisProperty: Bool { true }
+    }
+
+    extension Test: Equatable {
+        fileprivate static func == (lhs: borrowing V1.Test, rhs: borrowing V1.Test) -> Bool {
+            lhs.id == rhs.id
+        }
     }
 #endif

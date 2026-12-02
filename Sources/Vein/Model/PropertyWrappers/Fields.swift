@@ -32,7 +32,7 @@ public final class LazyField<T: Persistable>: PersistedField, @unchecked Sendabl
     @_spi(VeinTesting) public var testingStoreSnapshot: WrappedType {
         lock.withLock { store }
     }
-    private var readFromStore = false
+    package private(set) var readFromStore = false
 
     /// ONLY LET MACRO SET
     public var _key: String?
@@ -42,16 +42,10 @@ public final class LazyField<T: Persistable>: PersistedField, @unchecked Sendabl
     @_spi(VeinTesting) public let suppressUIUpdates: Bool
 
     private var _wasTouched: Bool = false
-    public private(set) var wasTouched: Bool {
+
+    public var wasTouched: Bool {
         get {
-            lock.withLock {
-                _wasTouched
-            }
-        }
-        set {
-            lock.withLock {
-                _wasTouched = newValue
-            }
+            lock.withLock { _wasTouched }
         }
     }
 
@@ -97,10 +91,14 @@ public final class LazyField<T: Persistable>: PersistedField, @unchecked Sendabl
             else { return setAndNotify(newValue) }
 
             let predicateMatches = context._prepareForChange(of: model)
-            setAndNotify(newValue)
-            context._markTouched(model, previouslyMatching: predicateMatches)
-
-            wasTouched = true
+            lock.withLock {
+                setAndNotify(newValue)
+                _wasTouched = true
+            }
+            context._markTouched(
+                model,
+                previouslyMatching: predicateMatches
+            )
         }
     }
 
@@ -118,10 +116,8 @@ public final class LazyField<T: Persistable>: PersistedField, @unchecked Sendabl
                 #endif
             }
         } block: {
-            lock.withLock {
-                store = newValue
-                readFromStore = true
-            }
+            store = newValue
+            readFromStore = true
         }
     }
 
@@ -139,9 +135,28 @@ public final class LazyField<T: Persistable>: PersistedField, @unchecked Sendabl
         }
     }
 
+    /// Access the store without triggering a fetch.
+    package var storeState: WrappedType {
+        lock.withLock {
+            self.store
+        }
+    }
+
     public var _persistableValue: T? {
         get { wrappedValue }
         set { wrappedValue = newValue }
+    }
+
+    public func hydrateIfUntouched(raw: SQLiteValue?) throws {
+        guard let raw else { return }
+        try lock.withLock {
+            guard !_wasTouched else { return }
+            let decoded = try T.init(fromPersistent: T.PersistentRepresentation.decode(
+                sqliteValue: raw
+            ))
+            store = decoded
+            self.readFromStore = true
+        }
     }
 
     // Connect model instance to wrapper.
@@ -194,15 +209,10 @@ public final class Field<T: Persistable>: PersistedField, @unchecked Sendable {
     }
 
     private var _wasTouched: Bool = false
-    public private(set) var wasTouched: Bool {
+    public var wasTouched: Bool {
         get {
             lock.withLock {
                 _wasTouched
-            }
-        }
-        set {
-            lock.withLock {
-                _wasTouched = newValue
             }
         }
     }
@@ -220,9 +230,11 @@ public final class Field<T: Persistable>: PersistedField, @unchecked Sendable {
             else { return setAndNotify(newValue) }
 
             let predicateMatches = context._prepareForChange(of: model)
-            setAndNotify(newValue)
+            lock.withLock {
+                setAndNotify(newValue)
+                self._wasTouched = true
+            }
             context._markTouched(model, previouslyMatching: predicateMatches)
-            self.wasTouched = true
         }
     }
 
@@ -239,9 +251,7 @@ public final class Field<T: Persistable>: PersistedField, @unchecked Sendable {
                 didChange.mutate { $0.send() }
             #endif
         }) {
-            lock.withLock {
-                store = newValue
-            }
+            store = newValue
         }
     }
 

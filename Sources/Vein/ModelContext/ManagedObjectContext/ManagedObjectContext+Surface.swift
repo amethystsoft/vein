@@ -115,7 +115,8 @@ extension ManagedObjectContext {
             return try _fetchAllWithoutPendingChanges(
                 descriptor.modelPredicate,
                 sortingBy: descriptor.sortRules,
-                fetchLimit: (descriptor.fetchLimit, descriptor.fetchOffset)
+                fetchLimit: (descriptor.fetchLimit, descriptor.fetchOffset),
+                eagerFetchingLazyFields: descriptor.prefetchFields
             )
         } catch let error as MOCError {
             switch error {
@@ -138,14 +139,16 @@ extension ManagedObjectContext {
             if descriptor.includePendingChanges {
                 return try _fetchAll(
                     descriptor.modelPredicate,
-                    sortingBy: descriptor.sortRules
+                    sortingBy: descriptor.sortRules,
+                    eagerFetchingLazyFields: descriptor.prefetchFields
                 )
             }
 
             return try _fetchAllWithoutPendingChanges(
                 descriptor.modelPredicate,
                 sortingBy: descriptor.sortRules,
-                fetchLimit: nil
+                fetchLimit: nil,
+                eagerFetchingLazyFields: descriptor.prefetchFields
             )
         } catch let error as MOCError {
             switch error {

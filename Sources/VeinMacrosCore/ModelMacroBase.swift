@@ -80,11 +80,13 @@ public struct ModelMacroBase {
         // MARK: - Field information
         var predicateInformation: [String] = []
         var fieldInformation: [String] = []
+        var lazyFieldsEnumCases: [String] = []
         for (key, value) in lazyFields.sorted(by: { $0.key < $1.key }) {
             let value = value.drop(while: { $0 == " " || $0 == ":" })
             let information = "Vein.FieldInformation(\(value).sqliteTypeName, \"\(key)\", false)"
             fieldInformation.append(information)
             predicateInformation.append("case \\.\(key): \(information)")
+            lazyFieldsEnumCases.append("case \(key)")
         }
         for (key, value) in eagerFields.sorted(by: { $0.key < $1.key }) {
             let value = value.drop(while: { $0 == " " || $0 == ":" })
@@ -103,6 +105,8 @@ public struct ModelMacroBase {
         }
 
         let fieldInformationString = fieldInformation.joined(separator: ",\n    ")
+        let lazyFieldEnumCasesString = lazyFieldsEnumCases
+            .joined(separator: "\n    ")
         var predicateInformationString: String
 
         predicateInformation
@@ -211,6 +215,12 @@ public struct ModelMacroBase {
             static let _fieldInformation: [Vein.FieldInformation] = [
                 \(fieldInformationString)
             ]
+
+            typealias LazyFields = _LazyFields
+
+            enum _LazyFields: String {
+                \(lazyFieldEnumCasesString)
+            }
             """
 
         return [DeclSyntax(stringLiteral: body)]

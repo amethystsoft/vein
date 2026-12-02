@@ -64,6 +64,12 @@ extension [FieldInformation] {
     var eagerLoaded: [FieldInformation] {
         self.filter(\.eagerLoaded)
     }
+
+    func eagerLoadedIncludingOptionalLazy(_ loadLazy: [String]) -> [FieldInformation] {
+        return self.filter {
+            $0.eagerLoaded || loadLazy.contains($0.key)
+        }
+    }
 }
 
 extension FieldInformation {
