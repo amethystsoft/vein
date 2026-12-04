@@ -1,0 +1,25 @@
+name: Mirror to Codeberg on release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    environment: mirror
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd #6.0.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: yesolutions/mirror-action@1708f16cdb28634fd3ba10c5c79abc91f5578a14 #0.7.0
+        with:
+          REMOTE: "${{ vars.CODEBERG_BASE_URL }}${{ vars.CODEBERG_REPO }}.git"
+          GIT_USERNAME: ${{ vars.CODEBERG_USERNAME }}
+          GIT_PASSWORD: ${{ secrets._CODEBERG_TOKEN }}
+
