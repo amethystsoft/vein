@@ -56,10 +56,11 @@ public struct ModelMacroBase {
         )
 
         // MARK: - Setup Fields & _fields accessor
-        // LazyFields should come last, because they tend to be the biggest, 
+        // LazyFields should come last, because they tend to be the biggest,
         // having them early makes eager fetching the other fields slow due to
         // tons of sqlite getPage and getOverflowPage.
-        var allFieldNames = Array(eagerFields.keys.sorted(by: { $0 < $1 })) + Array(relationshipFields.keys.sorted(by: { $0 < $1 }))
+        var allFieldNames = Array(eagerFields.keys.sorted(by: { $0 < $1 })) +
+            Array(relationshipFields.keys.sorted(by: { $0 < $1 }))
         allFieldNames.append(contentsOf: lazyFields.keys.sorted(by: { $0 < $1 }))
 
         var fieldBodys = [String]()
