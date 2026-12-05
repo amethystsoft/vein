@@ -153,6 +153,8 @@ struct MacrosTests {
                     /// Sets required properties for @Field values.
                     /// Gets generated automatically by @Model.
                     public func _setupFields() {
+                        self._test._model = self
+                        self._test._key = "test"
                         self.__clientID._model = self
                         self.__clientID._key = "_clientID"
                         self.__isDeleted._model = self
@@ -161,8 +163,6 @@ struct MacrosTests {
                         self.__isSynced._key = "_isSynced"
                         self.__updatedAt._model = self
                         self.__updatedAt._key = "_updatedAt"
-                        self._test._model = self
-                        self._test._key = "test"
                         self._id._model = self
                     }
 
@@ -176,11 +176,11 @@ struct MacrosTests {
                     var _fields: [any Vein.FieldBase] {
                         [
                             self._id,
+                            self._test,
                             self.__clientID,
                             self.__isDeleted,
                             self.__isSynced,
-                            self.__updatedAt,
-                            self._test
+                            self.__updatedAt
                         ]
                     }
 
@@ -289,6 +289,8 @@ struct MacrosTests {
                     /// Sets required properties for @Field values.
                     /// Gets generated automatically by @Model.
                     public func _setupFields() {
+                        self._test._model = self
+                        self._test._key = "test"
                         self.__clientID._model = self
                         self.__clientID._key = "_clientID"
                         self.__isDeleted._model = self
@@ -297,8 +299,6 @@ struct MacrosTests {
                         self.__isSynced._key = "_isSynced"
                         self.__updatedAt._model = self
                         self.__updatedAt._key = "_updatedAt"
-                        self._test._model = self
-                        self._test._key = "test"
                         self._id._model = self
                     }
 
@@ -312,11 +312,11 @@ struct MacrosTests {
                     var _fields: [any Vein.FieldBase] {
                         [
                             self._id,
+                            self._test,
                             self.__clientID,
                             self.__isDeleted,
                             self.__isSynced,
-                            self.__updatedAt,
-                            self._test
+                            self.__updatedAt
                         ]
                     }
 
@@ -434,6 +434,8 @@ struct MacrosTests {
                     /// Sets required properties for @Field values.
                     /// Gets generated automatically by @Model.
                     public func _setupFields() {
+                        self._doNotUseInInit._model = self
+                        self._doNotUseInInit._key = "doNotUseInInit"
                         self.__clientID._model = self
                         self.__clientID._key = "_clientID"
                         self.__isDeleted._model = self
@@ -442,8 +444,6 @@ struct MacrosTests {
                         self.__isSynced._key = "_isSynced"
                         self.__updatedAt._model = self
                         self.__updatedAt._key = "_updatedAt"
-                        self._doNotUseInInit._model = self
-                        self._doNotUseInInit._key = "doNotUseInInit"
                         self._id._model = self
                     }
 
@@ -457,11 +457,11 @@ struct MacrosTests {
                     var _fields: [any Vein.FieldBase] {
                         [
                             self._id,
+                            self._doNotUseInInit,
                             self.__clientID,
                             self.__isDeleted,
                             self.__isSynced,
-                            self.__updatedAt,
-                            self._doNotUseInInit
+                            self.__updatedAt
                         ]
                     }
 
@@ -584,6 +584,8 @@ struct MacrosTests {
                     /// Sets required properties for @Field values.
                     /// Gets generated automatically by @Model.
                     public func _setupFields() {
+                        self._doNotUseInInit._model = self
+                        self._doNotUseInInit._key = "doNotUseInInit"
                         self.__clientID._model = self
                         self.__clientID._key = "_clientID"
                         self.__isDeleted._model = self
@@ -592,8 +594,6 @@ struct MacrosTests {
                         self.__isSynced._key = "_isSynced"
                         self.__updatedAt._model = self
                         self.__updatedAt._key = "_updatedAt"
-                        self._doNotUseInInit._model = self
-                        self._doNotUseInInit._key = "doNotUseInInit"
                         self._id._model = self
                     }
 
@@ -607,11 +607,11 @@ struct MacrosTests {
                     var _fields: [any Vein.FieldBase] {
                         [
                             self._id,
+                            self._doNotUseInInit,
                             self.__clientID,
                             self.__isDeleted,
                             self.__isSynced,
-                            self.__updatedAt,
-                            self._doNotUseInInit
+                            self.__updatedAt
                         ]
                     }
 
@@ -746,6 +746,8 @@ struct MacrosTests {
                     /// Sets required properties for @Field values.
                     /// Gets generated automatically by @Model.
                     public func _setupFields() {
+                        self._doNotUseInInit._model = self
+                        self._doNotUseInInit._key = "doNotUseInInit"
                         self.__clientID._model = self
                         self.__clientID._key = "_clientID"
                         self.__isDeleted._model = self
@@ -754,8 +756,6 @@ struct MacrosTests {
                         self.__isSynced._key = "_isSynced"
                         self.__updatedAt._model = self
                         self.__updatedAt._key = "_updatedAt"
-                        self._doNotUseInInit._model = self
-                        self._doNotUseInInit._key = "doNotUseInInit"
                         self._id._model = self
                     }
 
@@ -769,11 +769,11 @@ struct MacrosTests {
                     var _fields: [any Vein.FieldBase] {
                         [
                             self._id,
+                            self._doNotUseInInit,
                             self.__clientID,
                             self.__isDeleted,
                             self.__isSynced,
-                            self.__updatedAt,
-                            self._doNotUseInInit
+                            self.__updatedAt
                         ]
                     }
 
@@ -898,6 +898,8 @@ struct MacrosTests {
                     /// Sets required properties for @Field values.
                     /// Gets generated automatically by @Model.
                     public func _setupFields() {
+                        self._others._model = self
+                        self._others._key = "others"
                         self.__clientID._model = self
                         self.__clientID._key = "_clientID"
                         self.__isDeleted._model = self
@@ -906,8 +908,6 @@ struct MacrosTests {
                         self.__isSynced._key = "_isSynced"
                         self.__updatedAt._model = self
                         self.__updatedAt._key = "_updatedAt"
-                        self._others._model = self
-                        self._others._key = "others"
                         self._id._model = self
                     }
 
@@ -921,11 +921,11 @@ struct MacrosTests {
                     var _fields: [any Vein.FieldBase] {
                         [
                             self._id,
+                            self._others,
                             self.__clientID,
                             self.__isDeleted,
                             self.__isSynced,
-                            self.__updatedAt,
-                            self._others
+                            self.__updatedAt
                         ]
                     }
 
