@@ -56,15 +56,15 @@ public struct ModelMacroBase {
         )
 
         // MARK: - Setup Fields & _fields accessor
-        var allFieldNames = Array(eagerFields.keys) + Array(relationshipFields.keys)
-        allFieldNames.append(contentsOf: lazyFields.keys)
+        var allFieldNames = Array(eagerFields.keys.sorted(by: { $0 < $1 })) + Array(relationshipFields.keys.sorted(by: { $0 < $1 }))
+        allFieldNames.append(contentsOf: lazyFields.keys.sorted(by: { $0 < $1 }))
 
         var fieldBodys = [String]()
         var fieldAccessorBodies = [String]()
 
         fieldAccessorBodies.append("self._id")
 
-        for name in allFieldNames.sorted(by: { $0 < $1 }) {
+        for name in allFieldNames {
             // This is not needed in every case, but its handy for internal ones
             // not using the wrappedValue.
             fieldBodys.append("self._\(name)._model = self")
