@@ -103,7 +103,7 @@ struct PersistableConformances {
     }
 
     @Test
-    func `init(fromPersistent:)`() {
+    func `init fromPersistent`() {
         #expect(Int64(fromPersistent: 4) == 4)
         #expect(Int32(fromPersistent: 4) == 4)
         #expect(Int16(fromPersistent: 4) == 4)
@@ -119,13 +119,19 @@ struct PersistableConformances {
         let ulidJSONB = SQLiteJSONB(jsonString: "[\"\(ulid.ulidString)\"]")
         #expect(ULID(fromPersistent: ulid.ulidString) == ulid)
         #expect([ULID](fromPersistent: ulidJSONB) == [ulid])
-        let url = URL(string: "https://vein.amethystsoft.de")
+        #expect([ULID](fromPersistent: SQLiteJSONB(jsonString: "[]")) == [])
+        let url = URL(string: "https://vein.amethystsoft.de")!
         #expect(URL(fromPersistent: "https://vein.amethystsoft.de") == url)
         let uuid = UUID()
         #expect(UUID(fromPersistent: uuid) == uuid)
         #expect(Int?(fromPersistent: nil) == Int?.none)
         let int: Int? = 4
         #expect(Int?(fromPersistent: int) == 4)
+
+        let largeULIDAmount = (1...1000).map { _ in ULID() }
+        let largeULIDstring = largeULIDAmount.asPersistentRepresentation.jsonString
+        let largeULIDJSONB = SQLiteJSONB(jsonString: largeULIDstring)
+        #expect([ULID](fromPersistent: largeULIDJSONB) == largeULIDAmount)
     }
 }
 
@@ -141,23 +147,23 @@ extension SQLiteValue: Comparable {
         if
             case .integer(let int1) = lhs,
             case .integer(let int2) = rhs
-        { return int1 == int2 }
+            { return int1 == int2 }
         if
             case .real(let double1) = lhs,
             case .real(let double2) = rhs
-        { return double1 == double2 }
+            { return double1 == double2 }
         if
             case .blob(let blob1) = lhs,
             case .blob(let blob2) = rhs
-        { return blob1 == blob2 }
+            { return blob1 == blob2 }
         if
             case .text(let text1) = lhs,
             case .text(let text2) = rhs
-        { return text1 == text2 }
+            { return text1 == text2 }
         if
             case .null = lhs,
             case .null = rhs
-        { return true }
+            { return true }
         return false
     }
 }
