@@ -857,12 +857,16 @@ struct MacrosTests {
             final class Test {
                 @Relationship(inverse: \Other.test)
                 var others: [Other]
+
+                @LazyField var flag: Bool?
             }
             """#,
             expandedSource: #"""
                 final class Test {
                     @Vein._ManyRelationship(inverse: "test")
                     var others: [Other]
+
+                    @LazyField var flag: Bool?
 
                     /// The primary ID of the object.
                     /// Gets  used to reference models in relationships.
@@ -908,6 +912,8 @@ struct MacrosTests {
                         self.__isSynced._key = "_isSynced"
                         self.__updatedAt._model = self
                         self.__updatedAt._key = "_updatedAt"
+                        self._flag._model = self
+                        self._flag._key = "flag"
                         self._id._model = self
                     }
 
@@ -925,7 +931,8 @@ struct MacrosTests {
                             self.__clientID,
                             self.__isDeleted,
                             self.__isSynced,
-                            self.__updatedAt
+                            self.__updatedAt,
+                            self._flag
                         ]
                     }
 
@@ -947,6 +954,7 @@ struct MacrosTests {
                             case \._isDeleted: Vein.FieldInformation(Bool?.sqliteTypeName, "_isDeleted", false)
                             case \._isSynced: Vein.FieldInformation(Bool?.sqliteTypeName, "_isSynced", false)
                             case \._updatedAt: Vein.FieldInformation(Foundation.Date?.sqliteTypeName, "_updatedAt", false)
+                            case \.flag: Vein.FieldInformation(Bool?.sqliteTypeName, "flag", false)
                             case \.others: Vein.FieldInformation([ULID].sqliteTypeName, "others", true, Other.self, .many)
                             case \.id: Vein.FieldInformation(ULID.sqliteTypeName, "id", true)
                             default: nil
@@ -958,6 +966,7 @@ struct MacrosTests {
                         Vein.FieldInformation(Bool?.sqliteTypeName, "_isDeleted", false),
                         Vein.FieldInformation(Bool?.sqliteTypeName, "_isSynced", false),
                         Vein.FieldInformation(Foundation.Date?.sqliteTypeName, "_updatedAt", false),
+                        Vein.FieldInformation(Bool?.sqliteTypeName, "flag", false),
                         Vein.FieldInformation([ULID].sqliteTypeName, "others", true, Other.self, .many)
                     ]
 
@@ -968,6 +977,7 @@ struct MacrosTests {
                         case _isDeleted
                         case _isSynced
                         case _updatedAt
+                        case flag
                     }
 
                     \#(sharedSuffix)
