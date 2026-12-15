@@ -64,12 +64,15 @@ extension FieldBase {
 
     var instanceKey: String {
         guard let key else {
-            fatalError(MOCError
-                .keyMissing(message: """
-                    raised by Field property of Type '\(WrappedType.self)' \
-                    on \(model?._getSchema() ?? "Unknown model type")
-                    """)
-                .localizedDescription
+            fatalError(
+                MOCError
+                    .keyMissing(
+                        message: """
+                            raised by Field property of Type '\(WrappedType.self)' \
+                            on \(model?._getSchema() ?? "Unknown model type")
+                            """
+                    )
+                    .localizedDescription
             )
         }
         return key
@@ -81,12 +84,15 @@ extension FieldBase {
 
     var instanceSchema: String {
         guard let _model else {
-            fatalError(MOCError
-                .modelReference(message: """
-                    raised by Field property of Type '\(WrappedType.self)' \
-                    on \(model?._getSchema() ?? "Unknown model type")
-                    """)
-                .localizedDescription
+            fatalError(
+                MOCError
+                    .modelReference(
+                        message: """
+                            raised by Field property of Type '\(WrappedType.self)' \
+                            on \(model?._getSchema() ?? "Unknown model type")
+                            """
+                    )
+                    .localizedDescription
             )
         }
         return _model._getSchema()
@@ -94,12 +100,15 @@ extension FieldBase {
 
     var instanceID: ULID {
         guard let _model else {
-            fatalError(MOCError
-                .modelReference(message: """
-                    raised by Field property of Type '\(WrappedType.self)' \
-                    on \(model?._getSchema() ?? "Unknown model type")
-                    """)
-                .localizedDescription
+            fatalError(
+                MOCError
+                    .modelReference(
+                        message: """
+                            raised by Field property of Type '\(WrappedType.self)' \
+                            on \(model?._getSchema() ?? "Unknown model type")
+                            """
+                    )
+                    .localizedDescription
             )
         }
         return _model.id

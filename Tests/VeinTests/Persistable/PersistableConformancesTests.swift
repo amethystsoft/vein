@@ -147,23 +147,23 @@ extension SQLiteValue: Comparable {
         if
             case .integer(let int1) = lhs,
             case .integer(let int2) = rhs
-            { return int1 == int2 }
+        { return int1 == int2 }
         if
             case .real(let double1) = lhs,
             case .real(let double2) = rhs
-            { return double1 == double2 }
+        { return double1 == double2 }
         if
             case .blob(let blob1) = lhs,
             case .blob(let blob2) = rhs
-            { return blob1 == blob2 }
+        { return blob1 == blob2 }
         if
             case .text(let text1) = lhs,
             case .text(let text2) = rhs
-            { return text1 == text2 }
+        { return text1 == text2 }
         if
             case .null = lhs,
             case .null = rhs
-            { return true }
+        { return true }
         return false
     }
 }
