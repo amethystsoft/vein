@@ -19,5 +19,6 @@ struct VeinMacrosPlugin: CompilerPlugin {
         ModelMacro.self,
         RelationshipMarkerMacro.self,
         UntrackedMacro.self,
+        IndexMacro.self
     ]
 }
