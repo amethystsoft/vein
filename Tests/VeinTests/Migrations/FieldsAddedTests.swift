@@ -69,6 +69,40 @@ extension MigrationTests {
         // Check if tables got updated/deleted like expected
         let newStoredSchemas = try newContainer.context.getAllStoredSchemas()
         #expect(newStoredSchemas == [SimpleSchemaV0_0_4.AddingFieldsModel.schema])
+
+        // Checking index
+        var indexNames = Set<String>()
+        for row in try newContainer.context.connection
+            .prepare("PRAGMA index_list('SimpleSchemaV0_0_4.AddingFieldsModel');")
+        {
+            let name = row[1] as! String
+            if name.hasSuffix("-on-SimpleSchemaV0_0_4.AddingFieldsModel") {
+                indexNames.insert(name)
+            }
+        }
+
+        var columns = [String: [String]]()
+
+        for indexName in indexNames {
+            for columnRow in try container.context.connection
+                .prepare("PRAGMA index_info('\(indexName)')")
+            {
+                columns[indexName, default: []].append(columnRow[2] as! String)
+            }
+        }
+
+        let valueNewValue = columns["index-value-newValue-on-SimpleSchemaV0_0_4.AddingFieldsModel"]
+        #expect(valueNewValue?.contains("value") == true)
+        #expect(valueNewValue?.contains("newValue") == true)
+
+        for row in try newContainer.context.connection
+            .prepare("PRAGMA index_list('SimpleSchemaV0_0_3.AddingFieldsModel')")
+        {
+            let name = row[1] as! String
+            if name.hasSuffix("-on-SimpleSchemaV0_0_3.AddingFieldsModel") {
+                Issue.record("Old indexes were not cleaned up properly. Found: '\(name)'")
+            }
+        }
     }
 
     @Test
@@ -272,6 +306,7 @@ fileprivate enum SimpleSchemaV0_0_2: VersionedSchema {
 
     @Model
     final class Test: Identifiable {
+        #Index<Test>([\.date])
         @Field
         var date: String
 
@@ -336,6 +371,7 @@ fileprivate enum SimpleSchemaV0_0_4: VersionedSchema {
 
     @Model
     final class AddingFieldsModel {
+        #Index<AddingFieldsModel>([\.value, \.newValue])
         @Field
         var value: String
 

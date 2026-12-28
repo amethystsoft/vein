@@ -158,13 +158,6 @@ extension PersistentModel {
             throw ManagedObjectContextError.fieldMismatch(Self.self, newModel)
         }
 
-        guard Set(Self._veinIndexes) == Set(newModel._veinIndexes) else {
-            throw ManagedObjectContextError.indexMismatch(
-                schema: Self.schema,
-                newModel: newModel.schema
-            )
-        }
-
         do {
             try context.renameSchema(schema, to: newModel.schema)
             try updateIndexes(to: newModel, on: context)
@@ -272,20 +265,6 @@ extension PersistentModel {
         to newModel: any PersistentModel.Type,
         on context: ManagedObjectContext
     ) throws {
-        guard context.isInActiveMigration.value else {
-            throw ManagedObjectContextError
-                .notInsideMigration("PersistentModel/fieldsAddedMigration")
-        }
-
-        guard version < newModel.version else {
-            throw ManagedObjectContextError
-                .baseNotOlderThanDestination(Self.self, newModel)
-        }
-
-        guard Set(Self._fieldInformation) == Set(newModel._fieldInformation) else {
-            throw ManagedObjectContextError.fieldMismatch(Self.self, newModel)
-        }
-
         let oldIndexes = Set(Self._veinIndexes)
         let newIndexes = Set(newModel._veinIndexes)
 

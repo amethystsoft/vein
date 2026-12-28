@@ -59,6 +59,30 @@ extension MigrationTests {
 
         let newVersion = try newContainer.context.getLatestMigrationVersion()
         #expect(newVersion == Version0_0_2.version)
+
+        // Checking index
+        var indexNames = Set<String>()
+        for row in try newContainer.context.connection
+            .prepare("PRAGMA index_list('Version0_0_2.BasicModel');")
+        {
+            let name = row[1] as! String
+            if name.hasSuffix("-on-Version0_0_2.BasicModel") {
+                indexNames.insert(name)
+            }
+        }
+
+        var columns = [String: [String]]()
+
+        for indexName in indexNames {
+            for columnRow in try container.context.connection
+                .prepare("PRAGMA index_info('\(indexName)')")
+            {
+                columns[indexName, default: []].append(columnRow[2] as! String)
+            }
+        }
+
+        let fieldIndex = columns["index-field-on-Version0_0_2.BasicModel"]
+        #expect(fieldIndex?.contains("field") == true)
     }
 }
 
@@ -89,6 +113,7 @@ fileprivate enum Version0_0_2: VersionedSchema {
 
     @Model
     final class BasicModel {
+        #Index<BasicModel>([\.field])
         @Field
         var field: String
 
