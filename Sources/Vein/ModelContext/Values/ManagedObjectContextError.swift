@@ -53,7 +53,6 @@ public enum ManagedObjectContextError: Error {
     case dbFull(message: String)
     case tableLocked(message: String)
     case sqliteTooBig(message: String)
-    case indexMismatch(schema: String, newModel: String)
     case other(message: String)
 }
 
@@ -143,8 +142,6 @@ extension ManagedObjectContextError: LocalizedError {
                 return "A table in the database is locked: \(message)"
             case .dbFull(let message):
                 return "Failed to insert; DB is full: \(message)"
-            case .indexMismatch(let schema, let newModel):
-                return "Index of '\(schema)' doesn't match index of '\(newModel)'"
             case .sqliteTooBig(let message):
                 return "String or BLOB exceeds size limit: \(message)"
         }
@@ -214,8 +211,6 @@ extension ManagedObjectContextError: LocalizedError {
                 return "Tried to access a table that is locked."
             case .dbFull:
                 return "Tried to insert but the db is full."
-            case .indexMismatch:
-                return "Expected both indexes to be equal."
             case .sqliteTooBig:
                 return "Tried to insert or update a field exceeding the size limit."
         }
@@ -289,8 +284,6 @@ extension ManagedObjectContextError: LocalizedError {
                 return "Update Vein to a newer Version."
             case .cannotReInsertDeletedModel:
                 return "Should you need to re-add a deleted model please create a new instance with it's data."
-            case .indexMismatch:
-                return "Please use a migration method matching the changes you made."
             case .dbLocked, .tableLocked: return "Try again later."
             case .other, .operationCouldNotBeCompleted, .sqliteTooBig, .dbFull:
                 return nil
