@@ -74,7 +74,7 @@ public struct ModelMacroBase {
             guard !array.isEmpty else { return nil }
             let parts = array.map { "\"\($0)\"" }.joined(separator: ", ")
             return "[\(parts)]"
-        }.joined(separator: ", ")
+        }.joined(separator: ",\n    ")
 
         var fieldBodys = [String]()
         var fieldAccessorBodies = [String]()
@@ -92,7 +92,7 @@ public struct ModelMacroBase {
         // MARK: - _relationship accessor
         let relationshipAccessorSetup = relationshipFields.map { name, _ in
             "self._\(name)"
-        }.joined(separator: ",\n        ")
+        }.sorted().joined(separator: ",\n        ")
 
         // MARK: - Field information
         var predicateInformation: [String] = []
@@ -448,7 +448,7 @@ extension Dictionary where Key == String, Value == String {
                         )
                     )!
                 """
-        }.joined(separator: "\n    ")
+        }.sorted().joined(separator: "\n    ")
     }
 
     func initRelationshipRows() -> String {
@@ -461,7 +461,7 @@ extension Dictionary where Key == String, Value == String {
                         )
                     )!
                 """
-        }.joined(separator: "\n    ")
+        }.sorted().joined(separator: "\n    ")
     }
 }
 

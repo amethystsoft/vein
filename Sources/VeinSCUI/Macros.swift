@@ -51,4 +51,10 @@
         module: "VeinSCUIMacros",
         type: "UntrackedMacro"
     )
+
+    @freestanding(declaration)
+    public macro Index<T: PersistentModel>(_: [PartialKeyPath<T>]...) = #externalMacro(
+        module: "VeinSCUIMacros",
+        type: "IndexMacro"
+    )
 #endif

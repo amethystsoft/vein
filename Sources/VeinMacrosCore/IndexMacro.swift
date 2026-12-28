@@ -138,10 +138,16 @@ enum IndexMacro {
                 }
                 indexArray.append(trimmedName)
             }
-
-            indexArrays.append(indexArray)
+            if !indexArray.isEmpty && !indexArrays.contains(indexArray) {
+                indexArrays.append(indexArray)
+            }
         }
 
-        return indexArrays
+        return indexArrays.sorted { lhs, rhs in
+            for (a, b) in zip(lhs, rhs) where a != b {
+                return a < b
+            }
+            return lhs.count < rhs.count
+        }
     }
 }

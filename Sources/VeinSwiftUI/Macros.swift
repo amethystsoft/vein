@@ -49,4 +49,10 @@
         module: "VeinSwiftUIMacros",
         type: "UntrackedMacro"
     )
+
+    @freestanding(declaration)
+    public macro Index<T: PersistentModel>(_: [PartialKeyPath<T>]...) = #externalMacro(
+        module: "VeinSwiftUIMacros",
+        type: "IndexMacro"
+    )
 #endif
