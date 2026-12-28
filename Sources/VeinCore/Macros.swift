@@ -41,6 +41,7 @@ public macro Untracked(notifyUI: Bool = true) = #externalMacro(
     type: "UntrackedMacro"
 )
 
+/// Specifies the fields that Vein uses to create one or more SQLite indexes for the associated model.
 @freestanding(declaration)
 public macro Index<T: PersistentModel>(_: [PartialKeyPath<T>]...) = #externalMacro(
     module: "VeinCoreMacros",
