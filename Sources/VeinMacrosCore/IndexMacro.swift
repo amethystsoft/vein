@@ -123,7 +123,7 @@ enum IndexMacro {
                 let nameValidationRegex = /[^a-zA-Z0-9_]/
                 guard !trimmedName.contains(nameValidationRegex) else {
                     let error = ErrorDiag(
-                        message: "Macro 'Index' only supports a-z A-Z 0-9 - and _ characters."
+                        message: "Macro 'Index' only supports a-z A-Z 0-9 and _ characters."
                     )
                     context.diagnose(Diagnostic(node: lastComponent, message: error))
                     continue
