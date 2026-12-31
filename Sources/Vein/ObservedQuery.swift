@@ -80,13 +80,13 @@ public struct ObservedQuery<M: PersistentModel> {
     @MainActor
     public func registerObserver(_ callback: @escaping () -> Void) -> UUID {
         let id = UUID()
-        observer.observers[id] = callback
+        observer.callbacks[id] = callback
         return id
     }
 
     @MainActor
     public func stopObserving(id: UUID) {
-        observer.observers[id] = nil
+        observer.callbacks[id] = nil
     }
 }
 
@@ -101,6 +101,7 @@ package final class ObservedQueryObserver<M: PersistentModel> {
     var primaryObserver: ObservedQueryObserver<M>?
     @MainActor
     var observers = [UUID: () -> Void]()
+    var callbacks = [UUID: () -> Void]()
 
     init(_ predicate: ModelPredicate<M>) {
         self.predicate = predicate
@@ -151,7 +152,7 @@ package final class ObservedQueryObserver<M: PersistentModel> {
 
     @MainActor
     func didChange() {
-        for notify in observers.values {
+        for notify in callbacks.values {
             notify()
         }
     }
