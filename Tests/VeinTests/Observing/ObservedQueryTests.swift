@@ -89,7 +89,7 @@ struct ObservedQueryTests {
             V1.self,
             migration: Migration.self,
             at: nil,
-            appID: "de.amethystsoft.vein.swiftui.query",
+            appID: "de.amethystsoft.vein.ObservedQuery",
             encryptionEnabled: ProcessInfo.shouldEnableEncryption
         )
 
