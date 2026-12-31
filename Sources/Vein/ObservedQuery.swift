@@ -1,0 +1,215 @@
+// ===----------------------------------------------------------------------===
+//
+// This source file is part of the Amethyst Vein open source project
+//
+// Copyright (c) 2026 Mia Koring.
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+//
+// ===----------------------------------------------------------------------===
+
+import Foundation
+import Logging
+
+public struct ObservedQuery<M: PersistentModel> {
+    let sortRules: [SortRule<M>]
+    let context: ManagedObjectContext
+    let observer: ObservedQueryObserver<M>
+
+    @MainActor
+    public var wrappedValue: [M] {
+        if let results = observer.results {
+            return results.sorted(using: sortRules)
+        }
+        if observer.results == nil && observer.primaryObserver == nil {
+            observer.initialize(with: context)
+        }
+        return (observer.primaryObserver?.results ?? observer.results ?? [])
+            .sorted(using: sortRules)
+    }
+
+    @available(macOS 14, iOS 17, tvOS 17, macCatalyst 17, *)
+    public init(
+        _ predicate: Predicate<M>,
+        sortBy sortRules: [SortRule<M>] = [SortRule<M>(\.id)],
+        context: ManagedObjectContext
+    ) {
+        do {
+            let modelPredicate = try ModelPredicate(predicate)
+            self.observer = ObservedQueryObserver(modelPredicate)
+        } catch {
+            fatalError(
+                "Creating ModelPredicate from predicate '\(predicate.expression)' failed with: \(error.localizedDescription)"
+            )
+        }
+        self.sortRules = sortRules
+        self.context = context
+    }
+
+    #if VeinFilter
+        public init(
+            _ predicate: Filter1<M>,
+            sortBy sortRules: [SortRule<M>] = [SortRule<M>(\.id)],
+            context: ManagedObjectContext
+        ) {
+            do {
+                let modelPredicate = try ModelPredicate(predicate)
+                self.observer = ObservedQueryObserver(modelPredicate)
+            } catch {
+                fatalError(
+                    "Creating ModelPredicate from predicate '\(predicate.expression)' failed with: \(error.localizedDescription)"
+                )
+            }
+            self.sortRules = sortRules
+            self.context = context
+        }
+    #endif
+
+    public init(
+        _ predicate: ModelPredicate<M>,
+        sortBy sortRules: [SortRule<M>] = [SortRule<M>(\.id)],
+        context: ManagedObjectContext
+    ) {
+        self.observer = ObservedQueryObserver(predicate)
+        self.sortRules = sortRules
+        self.context = context
+    }
+
+    @MainActor
+    public func registerObserver(_ callback: @escaping () -> Void) -> UUID {
+        let id = UUID()
+        observer.observers[id] = callback
+        return id
+    }
+
+    @MainActor
+    public func stopObserving(id: UUID) {
+        observer.observers[id] = nil
+    }
+}
+
+package final class ObservedQueryObserver<M: PersistentModel> {
+    let id = UUID()
+    static var logger: Logger { Logger(label: "Vein.ObservedQuery<\(M.schema)>") }
+    let predicate: ModelPredicate<M>
+    public var usedPredicate: any AnyPredicateBuilder { predicate }
+    @MainActor
+    package var results: [M]? = nil
+    private let enclosingObservers = Mutex([UUID: () -> Void]())
+    var primaryObserver: ObservedQueryObserver<M>?
+    @MainActor
+    var observers = [UUID: () -> Void]()
+
+    init(_ predicate: ModelPredicate<M>) {
+        self.predicate = predicate
+    }
+
+    @MainActor
+    func initialize(with context: ManagedObjectContext) {
+        guard results == nil, primaryObserver == nil else { return }
+        guard let primary = context.getOrCreateQueryObserver(
+            for: M.typeIdentifier,
+            predicate.identity,
+            createWith: {
+                return self
+            }
+        ) as? Self else {
+            fatalError(
+                "Type mismatch: expected ObservedQuery<\(M.schema)>, got incompatible observer"
+            )
+        }
+
+        if primary !== self {
+            self.primaryObserver = primary
+            primary.enclosingObservers.mutate { observers in
+                observers[id] = { [weak self] in
+                    self?.didChange()
+                }
+            }
+        } else {
+            fetchInitialResults(with: context)
+        }
+    }
+
+    @MainActor
+    func fetchInitialResults(with context: ManagedObjectContext) {
+        do {
+            let initialResults = try context.fetchAll(predicate)
+            self.results = initialResults
+        } catch {
+            if context.modelContainer.logConfiguration.modelContextErrors == true {
+                Self.logger
+                    .error(
+                        "Failed to fetch initial query results: \(error.localizedDescription)"
+                    )
+            }
+            self.results = []
+        }
+    }
+
+    @MainActor
+    func didChange() {
+        for notify in observers.values {
+            notify()
+        }
+    }
+
+    @MainActor
+    private func append(_ models: [M]) {
+        results?.append(contentsOf: models.filter {
+            return predicate.runtimeFilter($0)
+        })
+        publishToEnclosingObserver()
+        didChange()
+    }
+
+    @MainActor
+    package func appendAny(_ models: [AnyObject]) {
+        guard let typedModels = models as? [M] else { return }
+        append(typedModels)
+    }
+
+    @MainActor
+    package func handleUpdate(_ model: any PersistentModel, matchedBeforeChange: Bool) {
+        guard let model = model as? M else { return }
+
+        let matchesNow = predicate.runtimeFilter(model)
+        guard matchesNow || matchedBeforeChange else { return }
+
+        if matchesNow {
+            if !matchedBeforeChange {
+                results?.append(model)
+            } else if matchedBeforeChange {
+                results?.removeAll(where: { $0.id == model.id })
+            }
+        }
+
+        publishToEnclosingObserver()
+        didChange()
+    }
+
+    @MainActor
+    package func doesMatch(_ model: any PersistentModel) -> Bool {
+        guard let model = model as? M else { return false }
+        return predicate.runtimeFilter(model)
+    }
+
+    @MainActor
+    package func remove(_ model: any PersistentModel) {
+        guard let model = model as? M else { return }
+        results?.removeAll(where: { $0.id == model.id })
+        publishToEnclosingObserver()
+        didChange()
+    }
+
+    func publishToEnclosingObserver() {
+        let observers = enclosingObservers.mutate { $0.values }
+        for publish in observers {
+            publish()
+        }
+    }
+}
+
+extension ObservedQueryObserver: @MainActor AnyQueryObserver {}
