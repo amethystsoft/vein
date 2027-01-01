@@ -91,7 +91,7 @@
 
         package let enclosingObservers = Mutex([UUID: () -> Void]())
 
-        var primaryObserver: any QueryObserverProtocol<M>?
+        var primaryObserver: (any QueryObserverProtocol<M>)?
 
         let predicate: ModelPredicate<M>
 
