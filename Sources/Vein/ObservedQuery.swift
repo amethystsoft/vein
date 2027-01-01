@@ -14,6 +14,9 @@ import Foundation
 import Logging
 
 /// A way to observe changes to query results outside of Views.
+///
+/// Observation starts with the first **get** of the wrapped value
+/// or ``ObservedQuery/startObserving()``.
 @propertyWrapper
 public struct ObservedQuery<M: PersistentModel> {
     let sortRules: [SortRule<M>]
@@ -94,6 +97,14 @@ public struct ObservedQuery<M: PersistentModel> {
     public func stopObserving(id: UUID) {
         observer.callbacks[id] = nil
     }
+
+    /// Start observing.
+    ///
+    /// Equivalent to getting wrappedValue and discarding it.
+    @MainActor
+    public func startObserving() {
+        _ = wrappedValue
+    }
 }
 
 package final class ObservedQueryObserver<M: PersistentModel> {
@@ -106,7 +117,6 @@ package final class ObservedQueryObserver<M: PersistentModel> {
     package let enclosingObservers = Mutex([UUID: () -> Void]())
     var primaryObserver: (any QueryObserverProtocol<M>)?
     @MainActor
-    var observers = [UUID: () -> Void]()
     var callbacks = [UUID: () -> Void]()
 
     init(_ predicate: ModelPredicate<M>) {
@@ -124,7 +134,7 @@ package final class ObservedQueryObserver<M: PersistentModel> {
             }
         ) as? (any QueryObserverProtocol<M>) else {
             fatalError(
-                "Type mismatch: expected ObservedQuery<\(M.schema)>, got incompatible observer"
+                "Type mismatch: expected any QueryObserverProtocol<\(M.schema)>, got incompatible observer"
             )
         }
 
@@ -188,9 +198,9 @@ package final class ObservedQueryObserver<M: PersistentModel> {
         if matchesNow {
             if !matchedBeforeChange {
                 results?.append(model)
-            } else if matchedBeforeChange {
-                results?.removeAll(where: { $0.id == model.id })
             }
+        } else if matchedBeforeChange {
+            results?.removeAll(where: { $0.id == model.id })
         }
 
         publishToEnclosingObserver()
@@ -215,6 +225,12 @@ package final class ObservedQueryObserver<M: PersistentModel> {
         let observers = enclosingObservers.mutate { $0.values }
         for publish in observers {
             publish()
+        }
+    }
+
+    deinit {
+        primaryObserver?.enclosingObservers.mutate { observers in
+            observers[id] = nil
         }
     }
 }

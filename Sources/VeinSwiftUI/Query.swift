@@ -112,7 +112,7 @@
                 }
             ) as? (any QueryObserverProtocol<M>) else {
                 fatalError(
-                    "Type mismatch: expected QueryObserver<\(M.self)>, got incompatible observer"
+                    "Type mismatch: expected QueryObserverProtocol<\(M.self)>, got incompatible observer"
                 )
             }
 
