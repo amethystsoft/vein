@@ -148,8 +148,6 @@ class ChangesCounter: ObservableObject {
         self._query = ObservedQuery(predicate, context: context)
         _ = self._query.registerObserver { [weak self] in
             self?.counter += 1
-            print("counter: \(self?.counter) and called")
-            self?.objectWillChange.send()
         }
     }
 }

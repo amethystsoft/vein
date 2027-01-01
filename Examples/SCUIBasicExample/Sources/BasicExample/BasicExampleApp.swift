@@ -59,11 +59,14 @@ struct VeinTestEnvironmentApp: App {
         WindowGroup("VeinTest") {
             VeinContainer {
                 HStack {
-                    ContentView()
+                    ContentView(context: modelContainer.context)
                     #if !canImport(UIKit)
-                        ContentView(predicate: #Filter<Test> { test in
-                            test.randomValue >= 500 && test.flag == true
-                        })
+                        ContentView(
+                            predicate: #Filter<Test> { test in
+                                test.randomValue >= 500 && test.flag == true
+                            },
+                            context: modelContainer.context
+                        )
                     #endif
                 }
             }

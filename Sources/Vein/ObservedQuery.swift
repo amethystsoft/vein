@@ -13,6 +13,7 @@
 import Foundation
 import Logging
 
+/// A way to observe changes to query results outside of Views.
 @propertyWrapper
 public struct ObservedQuery<M: PersistentModel> {
     let sortRules: [SortRule<M>]
@@ -78,6 +79,9 @@ public struct ObservedQuery<M: PersistentModel> {
         self.context = context
     }
 
+    /// Registers a new closure to be called on changes.
+    ///
+    /// The returned id can be used to remove the observer later.
     @MainActor
     public func registerObserver(_ callback: @escaping () -> Void) -> UUID {
         let id = UUID()
@@ -85,6 +89,7 @@ public struct ObservedQuery<M: PersistentModel> {
         return id
     }
 
+    /// Remove a specific observer callback.
     @MainActor
     public func stopObserving(id: UUID) {
         observer.callbacks[id] = nil
@@ -95,7 +100,7 @@ package final class ObservedQueryObserver<M: PersistentModel> {
     let id = UUID()
     static var logger: Logger { Logger(label: "Vein.ObservedQuery<\(M.schema)>") }
     let predicate: ModelPredicate<M>
-    public var usedPredicate: any AnyPredicateBuilder { predicate }
+    var usedPredicate: any AnyPredicateBuilder { predicate }
     @MainActor
     package var results: [M]? = nil
     package let enclosingObservers = Mutex([UUID: () -> Void]())
