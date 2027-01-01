@@ -100,11 +100,11 @@ package final class ObservedQueryObserver<M: PersistentModel> {
     let id = UUID()
     static var logger: Logger { Logger(label: "Vein.ObservedQuery<\(M.schema)>") }
     let predicate: ModelPredicate<M>
-    var usedPredicate: any AnyPredicateBuilder { predicate }
+    package var usedPredicate: any AnyPredicateBuilder { predicate }
     @MainActor
     package var results: [M]? = nil
     package let enclosingObservers = Mutex([UUID: () -> Void]())
-    var primaryObserver: any QueryObserverProtocol<M>?
+    var primaryObserver: (any QueryObserverProtocol<M>)?
     @MainActor
     var observers = [UUID: () -> Void]()
     var callbacks = [UUID: () -> Void]()
