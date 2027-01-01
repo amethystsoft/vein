@@ -7,6 +7,13 @@ public protocol AnyQueryObserver: AnyObject {
     func remove(_ model: any PersistentModel)
     nonisolated var usedPredicate: any AnyPredicateBuilder { get }
 }
+
+package protocol QueryObserverProtocol<M>: AnyQueryObserver {
+    associatedtype M: PersistentModel
+    var results: [M]? { get }
+    nonisolated var enclosingObservers: Mutex<[UUID: () -> Void]> { get }
+}
+
 /// A type erased PredicateBuilder, an implementation detail.
 public protocol AnyPredicateBuilder: Hashable {}
 

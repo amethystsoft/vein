@@ -105,9 +105,9 @@
 
         typealias ModelType = M
 
-        private let enclosingObservers = Mutex([UUID: () -> Void]())
+        package let enclosingObservers = Mutex([UUID: () -> Void]())
 
-        var primaryObserver: QueryObserver<M>?
+        var primaryObserver: (any QueryObserverProtocol<M>)?
 
         let predicate: ModelPredicate<M>
 
@@ -126,9 +126,9 @@
                 createWith: {
                     return self
                 }
-            ) as? Self else {
+            ) as? (any QueryObserverProtocol<M>) else {
                 fatalError(
-                    "Type mismatch: expected QueryObserver<\(M.self)>, got incompatible observer"
+                    "Type mismatch: expected QueryObserverProtocol<\(M.self)>, got incompatible observer"
                 )
             }
 
@@ -165,8 +165,8 @@
             results?.append(contentsOf: models.filter {
                 return predicate.runtimeFilter($0)
             })
-            // there is only one Query instance kept in the context for the same filter.
-            // this triggers view updates on any other Query oberservers using the registered
+            // There is only one Query instance kept in the context for the same filter.
+            // This triggers view updates on any other Query observers using the registered
             // Query as their source
             publishToEnclosingObserver()
             didChange.send()
@@ -231,7 +231,7 @@
         }
     }
 
-    extension QueryObserver: @MainActor AnyQueryObserver {}
+    extension QueryObserver: @MainActor QueryObserverProtocol {}
 
     public struct ContainerKey: EnvironmentKey {
         public static let defaultValue: Vein.ModelContainer? = nil
@@ -273,7 +273,7 @@
                 content()
             } else if let container = container {
                 if let error = error as? LocalizedError {
-                    Text("An error occured while migrating database:").font(.title3)
+                    Text("An error occurred while migrating database:").font(.title3)
                     if let errorDescription = error.errorDescription {
                         Text(errorDescription).foregroundColor(.red)
                     }
@@ -284,7 +284,7 @@
                         Text(recoverySuggestion).foregroundColor(.gray)
                     }
                 } else if let error {
-                    Text("An error occured while migrating database:").font(.title3)
+                    Text("An error occurred while migrating database:").font(.title3)
                     Text(error.localizedDescription).foregroundColor(.red)
                 } else {
                     ProgressView()

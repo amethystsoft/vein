@@ -19,14 +19,26 @@ struct ContentView: View {
     var testItems: [Test]
     @State var stop = false
     @Environment(\.modelContext) var context
+    @State var changes: ChangesCounter
 
-    init(predicate: Filter1<Test> = #Filter<Test> { _ in true }) {
+    init(
+        predicate: Filter1<Test> = #Filter<Test> { _ in true },
+        context: ManagedObjectContext
+    ) {
         self._testItems = Query<Test>(predicate, sortBy: [SortRule<Test>(\.randomValue)])
+        self.changes = ChangesCounter(
+            predicate: predicate,
+            context: context
+        )
     }
 
     var body: some View {
         VStack {
             Text("\(testItems.count)")
+            Text("changes: \(changes.counter)")
+                .onAppear {
+                    _ = changes.query
+                }
             Button("generate") {
                 stop = false
                 Task {
@@ -124,6 +136,21 @@ struct TestModelDisplay: View {
             Button("+") {
                 child.value += 1
             }
+        }
+    }
+}
+
+@MainActor
+class ChangesCounter: SwiftCrossUI.ObservableObject {
+    @SwiftCrossUI.Published var counter = 0
+
+    @ObservedQuery
+    var query: [Test]
+
+    init(predicate: Filter1<Test>, context: ManagedObjectContext) {
+        self._query = ObservedQuery(predicate, context: context)
+        _ = self._query.registerObserver { [weak self] in
+            self?.counter += 1
         }
     }
 }

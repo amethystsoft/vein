@@ -57,11 +57,14 @@ struct VeinTestEnvironmentApp: App {
                 Text(modelContainer.context.getDatabaseKey() ?? "no key")
                     .textSelection(.enabled)
                 HStack {
-                    ContentView()
+                    ContentView(context: modelContainer.context)
                     #if !canImport(UIKit)
-                        ContentView(predicate: #Predicate<Test> { test in
-                            test.randomValue >= 500 && test.flag == true
-                        })
+                        ContentView(
+                            predicate: #Predicate<Test> { test in
+                                test.randomValue >= 500 && test.flag == true
+                            },
+                            context: modelContainer.context
+                        )
                     #endif
                 }
             }

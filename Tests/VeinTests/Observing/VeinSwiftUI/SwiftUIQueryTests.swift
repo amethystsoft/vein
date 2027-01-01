@@ -84,15 +84,12 @@
         }
 
         private func seed() throws -> (ModelContainer, [Test]) {
-            var logConfiguration = LogConfiguration.debug
-            logConfiguration.modelContextErrors = true
             let container = try ModelContainer(
                 V0_0_1.self,
                 migration: Migration.self,
                 at: nil,
                 appID: "de.amethystsoft.vein.swiftui.query",
-                encryptionEnabled: ProcessInfo.shouldEnableEncryption,
-                // logConfiguration: logConfiguration
+                encryptionEnabled: ProcessInfo.shouldEnableEncryption
             )
 
             let context = container.context!
