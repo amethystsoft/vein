@@ -2,7 +2,7 @@
 //
 // This source file is part of the Amethyst Vein open source project
 //
-// Copyright (c) 2026 Mia Koring.
+// Copyright (c) 2027 Mia Koring.
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -216,6 +216,10 @@ struct MacrosTests {
                         Vein.FieldInformation(String.sqliteTypeName, "test", true)
                     ]
 
+                    static let _veinIndexes: [[String]] = [
+                        
+                    ]
+
                     typealias LazyFields = _LazyFields
 
                     enum _LazyFields: String {
@@ -350,6 +354,10 @@ struct MacrosTests {
                         Vein.FieldInformation(Bool?.sqliteTypeName, "_isSynced", false),
                         Vein.FieldInformation(Foundation.Date?.sqliteTypeName, "_updatedAt", false),
                         Vein.FieldInformation(String.sqliteTypeName, "test", true)
+                    ]
+
+                    static let _veinIndexes: [[String]] = [
+                        
                     ]
 
                     typealias LazyFields = _LazyFields
@@ -495,6 +503,10 @@ struct MacrosTests {
                         Vein.FieldInformation(Bool?.sqliteTypeName, "_isSynced", false),
                         Vein.FieldInformation(Foundation.Date?.sqliteTypeName, "_updatedAt", false),
                         Vein.FieldInformation(ULID?.sqliteTypeName, "doNotUseInInit", true, Test.self, .one)
+                    ]
+
+                    static let _veinIndexes: [[String]] = [
+                        
                     ]
 
                     typealias LazyFields = _LazyFields
@@ -645,6 +657,10 @@ struct MacrosTests {
                         Vein.FieldInformation(Bool?.sqliteTypeName, "_isSynced", false),
                         Vein.FieldInformation(Foundation.Date?.sqliteTypeName, "_updatedAt", false),
                         Vein.FieldInformation(ULID?.sqliteTypeName, "doNotUseInInit", true, Test.self, .one)
+                    ]
+
+                    static let _veinIndexes: [[String]] = [
+                        
                     ]
 
                     typealias LazyFields = _LazyFields
@@ -809,6 +825,10 @@ struct MacrosTests {
                         Vein.FieldInformation(ULID?.sqliteTypeName, "doNotUseInInit", true, Test.self, .one)
                     ]
 
+                    static let _veinIndexes: [[String]] = [
+                        
+                    ]
+
                     typealias LazyFields = _LazyFields
 
                     enum _LazyFields: String {
@@ -968,6 +988,10 @@ struct MacrosTests {
                         Vein.FieldInformation(Foundation.Date?.sqliteTypeName, "_updatedAt", false),
                         Vein.FieldInformation(Bool?.sqliteTypeName, "flag", false),
                         Vein.FieldInformation([ULID].sqliteTypeName, "others", true, Other.self, .many)
+                    ]
+
+                    static let _veinIndexes: [[String]] = [
+                        
                     ]
 
                     typealias LazyFields = _LazyFields

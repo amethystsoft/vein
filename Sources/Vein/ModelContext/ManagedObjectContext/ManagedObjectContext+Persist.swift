@@ -2,7 +2,7 @@
 //
 // This source file is part of the Amethyst Vein open source project
 //
-// Copyright (c) 2026 Mia Koring.
+// Copyright (c) 2027 Mia Koring.
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -41,7 +41,7 @@ extension ManagedObjectContext {
                 case .noSuchTable:
                     try model.migrate(in: self)
 
-                    // Safe under the assumtion that migrate would throw
+                    // Safe under the assumption that migrate would throw
                     // if it failed to create the table.
                     // Every other error thrown by insert would break the loop
                     try _writeInsert(model)

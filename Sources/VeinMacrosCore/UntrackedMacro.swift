@@ -2,7 +2,7 @@
 //
 // This source file is part of the Amethyst Vein open source project
 //
-// Copyright (c) 2026 Mia Koring.
+// Copyright (c) 2027 Mia Koring.
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -56,7 +56,7 @@ public struct UntrackedMacro {
                 notifyUI = true
 
                 let message = ErrorDiag(
-                    message: "'@Untracked' only supports 'true' or 'false' als parameters for 'notifyUI'. Defaulting to 'true'.",
+                    message: "'@Untracked' only supports 'true' or 'false' as parameters for 'notifyUI'. Defaulting to 'true'.",
                     severity: .warning
                 )
                 let diagnostic = Diagnostic(

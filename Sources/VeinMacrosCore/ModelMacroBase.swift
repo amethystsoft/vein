@@ -2,7 +2,7 @@
 //
 // This source file is part of the Amethyst Vein open source project
 //
-// Copyright (c) 2026 Mia Koring.
+// Copyright (c) 2027 Mia Koring.
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -63,6 +63,19 @@ public struct ModelMacroBase {
             Array(relationshipFields.keys.sorted(by: { $0 < $1 }))
         allFieldNames.append(contentsOf: lazyFields.keys.sorted(by: { $0 < $1 }))
 
+        let indexes = IndexMacro.checkAndCollect(
+            from: classDecl,
+            className: className,
+            with: frameworkName,
+            in: context,
+            allFieldNames: allFieldNames
+        )
+        let indexesString = indexes.compactMap { array in
+            guard !array.isEmpty else { return nil }
+            let parts = array.map { "\"\($0)\"" }.joined(separator: ", ")
+            return "[\(parts)]"
+        }.joined(separator: ",\n    ")
+
         var fieldBodys = [String]()
         var fieldAccessorBodies = [String]()
 
@@ -79,7 +92,7 @@ public struct ModelMacroBase {
         // MARK: - _relationship accessor
         let relationshipAccessorSetup = relationshipFields.map { name, _ in
             "self._\(name)"
-        }.joined(separator: ",\n        ")
+        }.sorted().joined(separator: ",\n        ")
 
         // MARK: - Field information
         var predicateInformation: [String] = []
@@ -100,7 +113,7 @@ public struct ModelMacroBase {
         }
         for (key, value) in relationshipFields.sorted(by: { $0.key < $1.key }) {
             let relationshipType = "\(value.coreRelationshipType).self"
-            // currently only ULID or ULID array is supported
+            // Currently only ULID or ULID array is supported
             let value = value.isCollection ? "[ULID]": "ULID?"
             let information = "Vein.FieldInformation(\(value).sqliteTypeName, \"\(key)\", true, \(relationshipType), \(value.isCollection ? ".many": ".one"))"
 
@@ -218,6 +231,10 @@ public struct ModelMacroBase {
 
             static let _fieldInformation: [Vein.FieldInformation] = [
                 \(fieldInformationString)
+            ]
+
+            static let _veinIndexes: [[String]] = [
+                \(indexesString)
             ]
 
             typealias LazyFields = _LazyFields
@@ -380,7 +397,7 @@ extension FieldType {
 
 extension MemberBlockSyntax {
     func membersWithFieldType(_ type: FieldType, frameworkName: String) -> [VariableDeclSyntax] {
-        let result = members.compactMap { (member: MemberBlockItemSyntax) -> VariableDeclSyntax? in
+        members.compactMap { (member: MemberBlockItemSyntax) -> VariableDeclSyntax? in
             guard let varDecl = member.decl.as(VariableDeclSyntax.self) else {
                 return nil
             }
@@ -389,8 +406,19 @@ extension MemberBlockSyntax {
 
             return hasFieldAttribute ? varDecl : nil
         }
+    }
 
-        return result
+    func indexMacros(frameworkName: String) -> [MacroExpansionDeclSyntax] {
+        members.compactMap { (member: MemberBlockItemSyntax) -> MacroExpansionDeclSyntax? in
+            guard let macroDecl = member.decl.as(MacroExpansionDeclSyntax.self) else {
+                return nil
+            }
+
+            return
+                macroDecl.macroName.text == "\(frameworkName).Index"
+                    || macroDecl.macroName.text == "Index"
+                    ? macroDecl: nil
+        }
     }
 }
 
@@ -420,7 +448,7 @@ extension Dictionary where Key == String, Value == String {
                         )
                     )!
                 """
-        }.joined(separator: "\n    ")
+        }.sorted().joined(separator: "\n    ")
     }
 
     func initRelationshipRows() -> String {
@@ -433,7 +461,7 @@ extension Dictionary where Key == String, Value == String {
                         )
                     )!
                 """
-        }.joined(separator: "\n    ")
+        }.sorted().joined(separator: "\n    ")
     }
 }
 
