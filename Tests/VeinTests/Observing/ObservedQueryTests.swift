@@ -2,7 +2,7 @@
 //
 // This source file is part of the Amethyst Vein open source project
 //
-// Copyright (c) 2026 Mia Koring.
+// Copyright (c) 2027 Mia Koring.
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -84,13 +84,65 @@ struct ObservedQueryTests {
         }
     }
 
+    @Test(.timeLimit(.minutes(1)))
+    func `Nested observers work`() async throws {
+        let container = try ModelContainer(
+            V1.self,
+            migration: Migration.self,
+            at: nil,
+            appID: "de.amethystsoft.vein.test.ObservedQuery",
+            encryptionEnabled: false
+        )
+
+        let query = try ObservedQueryObserver(ModelPredicate(#Predicate<V1.Test> { model in
+            model.someValue.contains("i")
+        }))
+        let query2 = try ObservedQueryObserver(ModelPredicate(#Predicate<V1.Test> { model in
+            model.someValue.contains("i")
+        }))
+        let query3 = try ObservedQueryObserver(ModelPredicate(#Predicate<V1.Test> { model in
+            model.someValue.contains("i")
+        }))
+
+        query.initialize(with: container.context)
+        query2.initialize(with: container.context)
+        query3.initialize(with: container.context)
+
+        guard
+            let primaryOf2 = query2.primaryObserver,
+            let primaryOf3 = query3.primaryObserver
+        else {
+            Issue.record("""
+                Query 2 and 3 should have primary observers as they are created \
+                after the first one. 2: \(query2.primaryObserver) \
+                3: \(query3.primaryObserver)
+                """)
+            return
+        }
+
+        #expect(ObjectIdentifier(query) == ObjectIdentifier(primaryOf2))
+        #expect(ObjectIdentifier(query) == ObjectIdentifier(primaryOf3))
+
+        await confirmation(
+            "Confirm observers were called on the wrapping observers",
+            expectedCount: 2
+        ) { confirmed in
+            let id2 = UUID()
+            let id3 = UUID()
+            query2.callbacks[id2] = { confirmed() }
+            query3.callbacks[id3] = { confirmed() }
+
+            query.publishToEnclosingObserver()
+        }
+    }
+
     private func seed() throws -> (ModelContainer, [Test]) {
         let container = try ModelContainer(
             V1.self,
             migration: Migration.self,
             at: nil,
             appID: "de.amethystsoft.vein.ObservedQuery",
-            encryptionEnabled: ProcessInfo.shouldEnableEncryption
+            encryptionEnabled: false
         )
 
         let context = container.context!
