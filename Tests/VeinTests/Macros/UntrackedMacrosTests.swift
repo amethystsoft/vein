@@ -2,7 +2,7 @@
 //
 // This source file is part of the Amethyst Vein open source project
 //
-// Copyright (c) 2026 Mia Koring.
+// Copyright (c) 2027 Mia Koring.
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -161,6 +161,10 @@ struct UntrackedMacrosTests {
                         Vein.FieldInformation(Bool?.sqliteTypeName, "_isSynced", false),
                         Vein.FieldInformation(Foundation.Date?.sqliteTypeName, "_updatedAt", false),
                         Vein.FieldInformation(String.sqliteTypeName, "test", true)
+                    ]
+
+                    static let _veinIndexes: [[String]] = [
+                        
                     ]
 
                     typealias LazyFields = _LazyFields
@@ -325,6 +329,10 @@ struct UntrackedMacrosTests {
                         Vein.FieldInformation(String.sqliteTypeName, "test", true)
                     ]
 
+                    static let _veinIndexes: [[String]] = [
+                        
+                    ]
+
                     typealias LazyFields = _LazyFields
 
                     enum _LazyFields: String {
@@ -343,7 +351,7 @@ struct UntrackedMacrosTests {
                     column: 5
                 ),
                 DiagnosticSpec(
-                    message: "'@Untracked' only supports 'true' or 'false' als parameters for 'notifyUI'. Defaulting to 'true'.",
+                    message: "'@Untracked' only supports 'true' or 'false' as parameters for 'notifyUI'. Defaulting to 'true'.",
                     line: 13,
                     column: 5,
                     severity: .warning
@@ -478,6 +486,10 @@ struct UntrackedMacrosTests {
                         Vein.FieldInformation(Bool?.sqliteTypeName, "_isSynced", false),
                         Vein.FieldInformation(Foundation.Date?.sqliteTypeName, "_updatedAt", false),
                         Vein.FieldInformation(String.sqliteTypeName, "test", true)
+                    ]
+
+                    static let _veinIndexes: [[String]] = [
+                        
                     ]
 
                     typealias LazyFields = _LazyFields

@@ -2,7 +2,7 @@
 //
 // This source file is part of the Amethyst Vein open source project
 //
-// Copyright (c) 2026 Mia Koring.
+// Copyright (c) 2027 Mia Koring.
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -14,7 +14,7 @@ import SQLiteDB
 import Foundation
 
 extension ManagedObjectContext {
-    internal static var veinVersion: ModelVersion { ModelVersion(1, 1, 1) }
+    internal static var veinVersion: ModelVersion { ModelVersion(1, 4, 0) }
     internal nonisolated func createSystemTable() throws {
         try connection.run(SystemTable.systemTable.create(ifNotExists: true) { t in
             t.column(SystemTable.id, primaryKey: .autoincrement)

@@ -2,7 +2,7 @@
 //
 // This source file is part of the Amethyst Vein open source project
 //
-// Copyright (c) 2026 Mia Koring.
+// Copyright (c) 2027 Mia Koring.
 //
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -62,6 +62,8 @@ public protocol PersistentModel: AnyObject, Sendable {
 
     var _context: Mutex<Vein.ManagedObjectContext?> { get }
 
+    static var _veinIndexes: [[String]] { get }
+
     init(id: ULID, fields: [String: SQLiteValue])
 }
 
@@ -108,20 +110,26 @@ extension PersistentModel {
         var builder = context._createSchema(Self.schema)
             .id()
 
-        // dropping first to not create `id` twice
+        // Dropping first to not create `id` twice.
         for field in _fields.dropFirst() {
             field.migrate(on: &builder)
         }
 
         do {
             try builder.run()
+            for indexGroup in Self._veinIndexes {
+                let sql = IndexHelper.sql(for: indexGroup, on: Self.schema)
+                if context.modelContainer.logConfiguration.sqlQueries {
+                    ManagedObjectContext.logger.info("Creating index: '\(sql)'")
+                }
+                try context.connection.run(sql, [])
+            }
             try context.registerMigration(schema: _getSchema(), version: Self.version)
         } catch let error as ManagedObjectContextError {
             throw error
         } catch let error as SQLiteDB.Result {
             throw error.parse()
         } catch { throw .other(message: error.localizedDescription) }
-
     }
 
     /// Performs an automatic migration for scenarios where nothing changed on this model.
@@ -152,6 +160,7 @@ extension PersistentModel {
 
         do {
             try context.renameSchema(schema, to: newModel.schema)
+            try updateIndexes(to: newModel, on: context)
             try context.registerMigration(schema: newModel.schema, version: newModel.version)
         } catch let error as SQLiteDB.Result {
             let parsed = error.parse()
@@ -180,12 +189,17 @@ extension PersistentModel {
 
     /// Performs an automatic migration for scenarios where only optional fields were added.
     ///
-    /// This method renames the table and injects new columns into the existing SQLite schema.
+    /// This method renames the table and appends new columns to the existing SQLite schema.
     /// - Throws: `ManagedObjectContextError.notInsideMigration` if called outside an active migration,
     ///   `.baseNotOlderThanDestination` if the destination model isn't newer,
     ///   `.destinationMustHaveOnlyAddedFields` if fields were removed or changed rather than only added,
     ///   `.automaticMigrationRequiresOnlyOptionalFieldsAdded` if any of the new fields are non-optional,
     ///   or any other error propagated while renaming the schema, adding columns, or registering the migration.
+    ///
+    /// This may not be the right method for you if one of the existing fields holds large data.
+    /// New fields can only be added *after* the existing fields, so large data in the same row before the new field
+    /// may cause slowdowns on queries including it, due to page overflows. The recommended method in these cases is
+    /// fetch, transfer, insert, delete old.
     @MainActor
     public static func fieldsAddedMigration(
         to newModel: any PersistentModel.Type,
@@ -231,6 +245,8 @@ extension PersistentModel {
             for information in toAddInformation {
                 try information.addRetroactively(to: newModel.schema, on: context)
             }
+
+            try updateIndexes(to: newModel, on: context)
             try context.registerMigration(schema: newModel.schema, version: newModel.version)
         } catch let error as SQLiteDB.Result {
             let parsed = error.parse()
@@ -243,7 +259,37 @@ extension PersistentModel {
         }
     }
 
-    /// Populates lazy fields with prefetched data
+    /// Automatically migrates a schema where only indexes changed.
+    @MainActor
+    @_spi(VeinTesting) public static func updateIndexes(
+        to newModel: any PersistentModel.Type,
+        on context: ManagedObjectContext
+    ) throws {
+        let oldIndexes = Set(Self._veinIndexes)
+        let newIndexes = Set(newModel._veinIndexes)
+
+        do {
+            for index in oldIndexes {
+                try context.connection
+                    .run(IndexHelper.removeSQL(for: index, on: Self.schema))
+            }
+
+            for index in newIndexes {
+                try context.connection
+                    .run(IndexHelper.sql(for: index, on: newModel.schema))
+            }
+        } catch let error as SQLiteDB.Result {
+            let parsed = error.parse()
+            switch parsed {
+                // Returning, because schema will be created on first Model insert
+                // Therefore noSuchTable is acceptable here
+                case .noSuchTable: return
+                default: throw parsed
+            }
+        }
+    }
+
+    /// Populates lazy fields with pre-fetched data.
     func hydrate(with row: SQLiteDB.Row, fieldsToHydrate: [String]) {
         for field in self._fields
             where field.isLazy && fieldsToHydrate.contains(field.instanceKey)
