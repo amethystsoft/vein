@@ -89,9 +89,9 @@
         public let objectWillChange = PassthroughSubject<Void, Never>()
         static var logger: Logger { Logger(label: "Vein.QueryObserver<\(M.self)>") }
 
-        private let enclosingObservers = Mutex([UUID: () -> Void]())
+        package let enclosingObservers = Mutex([UUID: () -> Void]())
 
-        var primaryObserver: QueryObserver<M>?
+        var primaryObserver: any QueryObserverProtocol<M>?
 
         let predicate: ModelPredicate<M>
 
@@ -110,7 +110,7 @@
                 createWith: {
                     return self
                 }
-            ) as? Self else {
+            ) as? (any QueryObserverProtocol<M>) else {
                 fatalError(
                     "Type mismatch: expected QueryObserver<\(M.self)>, got incompatible observer"
                 )
@@ -214,7 +214,7 @@
         }
     }
 
-    extension QueryObserver: @MainActor AnyQueryObserver {}
+    extension QueryObserver: @MainActor QueryObserverProtocol {}
 
     public struct ContainerKey: EnvironmentKey {
         public static let defaultValue: Vein.ModelContainer? = nil

@@ -19,17 +19,29 @@ struct ContentView: View {
     var testItems: [Test]
     @State var stop = false
     @Environment(\.veinContext) var context
+    @StateObject var changes: ChangesCounter
 
-    init(predicate: Predicate<Test> = #Predicate<Test> { _ in true }) {
+    init(
+        predicate: Predicate<Test> = #Predicate<Test> { _ in true },
+        context: ManagedObjectContext
+    ) {
         self._testItems = VeinSwiftUI.Query<Test>(
             predicate,
             sortBy: [SortRule<Test>(\.randomValue)]
         )
+        self._changes = StateObject(wrappedValue: ChangesCounter(
+            predicate: predicate,
+            context: context
+        ))
     }
 
     var body: some View {
         VStack {
             Text("\(testItems.count)")
+            Text("changes: \(changes.counter)")
+                .onAppear {
+                    _ = changes.query
+                }
             Button("generate") {
                 stop = false
                 Task {
@@ -122,6 +134,22 @@ struct TestModelDisplay: View {
                     }
                 }
             }
+        }
+    }
+}
+
+class ChangesCounter: ObservableObject {
+    @Published var counter = 0
+
+    @ObservedQuery
+    var query: [Test]
+
+    init(predicate: Predicate<Test>, context: ManagedObjectContext) {
+        self._query = ObservedQuery(predicate, context: context)
+        _ = self._query.registerObserver { [weak self] in
+            self?.counter += 1
+            print("counter: \(self?.counter) and called")
+            self?.objectWillChange.send()
         }
     }
 }

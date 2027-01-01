@@ -13,6 +13,7 @@
 import Foundation
 import Logging
 
+@propertyWrapper
 public struct ObservedQuery<M: PersistentModel> {
     let sortRules: [SortRule<M>]
     let context: ManagedObjectContext
@@ -97,8 +98,8 @@ package final class ObservedQueryObserver<M: PersistentModel> {
     public var usedPredicate: any AnyPredicateBuilder { predicate }
     @MainActor
     package var results: [M]? = nil
-    private let enclosingObservers = Mutex([UUID: () -> Void]())
-    var primaryObserver: ObservedQueryObserver<M>?
+    package let enclosingObservers = Mutex([UUID: () -> Void]())
+    var primaryObserver: any QueryObserverProtocol<M>?
     @MainActor
     var observers = [UUID: () -> Void]()
     var callbacks = [UUID: () -> Void]()
@@ -116,7 +117,7 @@ package final class ObservedQueryObserver<M: PersistentModel> {
             createWith: {
                 return self
             }
-        ) as? Self else {
+        ) as? (any QueryObserverProtocol<M>) else {
             fatalError(
                 "Type mismatch: expected ObservedQuery<\(M.schema)>, got incompatible observer"
             )
@@ -213,4 +214,4 @@ package final class ObservedQueryObserver<M: PersistentModel> {
     }
 }
 
-extension ObservedQueryObserver: @MainActor AnyQueryObserver {}
+extension ObservedQueryObserver: @MainActor QueryObserverProtocol {}
